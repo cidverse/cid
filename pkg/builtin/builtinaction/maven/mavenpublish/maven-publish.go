@@ -66,6 +66,12 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
         // Use a strong password to protect the key, store it in the MAVEN_GPG_SIGN_PASSWORD secret.
         gpg --armor --export-secret-keys A1B2C3D4E5F6G7H8 | base64 -w0
         // Now store the secret key in the MAVEN_GPG_SIGN_PRIVATEKEY
+
+        **Sigstore**
+
+        Releases (git tags) on github.com / gitlab.com are signed keyless with Sigstore when the project configures the sign goal of the sigstore-maven-plugin (dev.sigstore:sigstore-maven-plugin), which publishes a <file>.sigstore.json bundle next to every artifact.
+        cid provides the CI job's OIDC identity to the plugin and skips it (-Dsigstore.skip=true) for snapshots, self-hosted instances or with CID_SIGSTORE_SIGN=false.
+        Signing records the repository and workflow in the public Rekor transparency log.
         `,
 		Category: "publish",
 		Scope:    actionsdk.ActionScopeModule,
@@ -76,7 +82,7 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 			},
 		},
 		Access: actionsdk.ActionAccess{
-			Environment: []actionsdk.ActionAccessEnv{
+			Environment: append([]actionsdk.ActionAccessEnv{
 				{
 					Name:        "MAVEN_VERSION",
 					Description: "Overwrites the version of the maven artifact to publish, defaults to the git tag or branch name.",
@@ -112,6 +118,10 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 					Secret:      true,
 				},
 				{
+					Name:        common.SigstoreSignEnv,
+					Description: "Set to false to disable keyless Sigstore signing of releases (sigstore-maven-plugin).",
+				},
+				{
 					Name:        "GITHUB_ACTOR",
 					Description: "The GitHub actor to use for pushing the artifacts to a maven repository on GitHub Packages (https://maven.pkg.github.com/).",
 				},
@@ -120,7 +130,8 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 					Description: "The GitHub token to use for pushing the artifacts to a maven repository on GitHub Packages (https://maven.pkg.github.com/).",
 					Secret:      true,
 				},
-			},
+			}, common.SigstoreIDTokenAccessEnv...),
+			IDTokens: common.SigstoreIDTokens,
 			Executables: []actionsdk.ActionAccessExecutable{
 				{
 					Name: "java",
@@ -129,7 +140,7 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 					Name: "mvn",
 				},
 			},
-			Network: common.MergeActionAccessNetwork(gradlecommon.NetworkJvm, gradlecommon.NetworkGradle, gradlecommon.NetworkBuild, gradlecommon.NetworkPublish),
+			Network: common.MergeActionAccessNetwork(gradlecommon.NetworkJvm, gradlecommon.NetworkGradle, gradlecommon.NetworkBuild, gradlecommon.NetworkPublish, common.NetworkSigstore),
 		},
 	}
 }
@@ -215,6 +226,19 @@ func (a Action) Execute() (err error) {
 		if cfg.GPGSignKeyId != "" {
 			publishArgs = append(publishArgs, fmt.Sprintf(`-Dgpg.keyname=%q`, cfg.GPGSignKeyId))
 		}
+	}
+
+	// keyless sigstore signing via the sigstore-maven-plugin configured in the project, skipped when not signing a release
+	sigstoreEnv := common.SigstoreJavaEnv(d.Env)
+	if common.SigstoreSignRelease(d.Env) && len(sigstoreEnv) > 0 {
+		for k, v := range sigstoreEnv {
+			publishEnv[k] = v
+		}
+	} else {
+		if common.SigstoreSignRelease(d.Env) {
+			_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "warn", Message: "no OIDC ID token available, skipping sigstore signing"})
+		}
+		publishArgs = append(publishArgs, `-Dsigstore.skip=true`)
 	}
 
 	cmdResult, err = a.Sdk.ExecuteCommandV1(actionsdk.ExecuteCommandV1Request{

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/common"
@@ -26,14 +27,15 @@ type Action struct {
 	Sdk actionsdk.SDKClient
 
 	// test hooks, nil uses the real GitHub Actions token endpoint / Sigstore public-good instance
-	idToken   func(ctx context.Context, env map[string]string) (string, error)
-	newSigner func(idToken string, cacheDir string) (statementSigner, error)
+	idToken    func(ctx context.Context, env map[string]string) (string, error)
+	newSigner  func(idToken string, cacheDir string) (statementSigner, error)
+	httpClient *http.Client // github attestation upload
 }
 
 func (a Action) Metadata() actionsdk.ActionMetadata {
 	return actionsdk.ActionMetadata{
 		Name:        "sigstore-sign",
-		Description: "Generates one SLSA provenance statement covering every release binary and SBOM, signs it keyless with Sigstore using the CI job's OIDC identity (GitHub Actions / GitLab CI) and stores the bundle as " + common.ReleaseAttestationFileName + ".",
+		Description: "Generates one SLSA provenance statement covering every release binary and SBOM, signs it keyless with Sigstore using the CI job's OIDC identity (GitHub Actions / GitLab CI) and stores the bundle as " + common.ReleaseAttestationFileName + ". On github.com the bundle is also stored as GitHub artifact attestation.",
 		Category:    "publish",
 		Scope:       actionsdk.ActionScopeProject,
 		Rules: []actionsdk.ActionRule{
@@ -47,28 +49,10 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 			},
 		},
 		Access: actionsdk.ActionAccess{
-			Environment: []actionsdk.ActionAccessEnv{
+			Environment: append([]actionsdk.ActionAccessEnv{
 				{
-					Name:        "CID_SIGSTORE_SIGN",
+					Name:        common.SigstoreSignEnv,
 					Description: "Set to false to disable keyless Sigstore signing (also skipped when GPG_PRIVATE_KEY is set). Signing records the repository and workflow in the public Rekor transparency log.",
-				},
-				// runner-provided, declared as patterns so the github workflow template doesn't override them
-				{
-					Name:        "^ACTIONS_ID_TOKEN_REQUEST_URL$",
-					Description: "GitHub Actions OIDC token endpoint (runner-provided with id-token: write).",
-					Pattern:     true,
-				},
-				{
-					Name:        "^ACTIONS_ID_TOKEN_REQUEST_TOKEN$",
-					Description: "GitHub Actions OIDC token request credential (runner-provided with id-token: write).",
-					Pattern:     true,
-					Secret:      true,
-				},
-				{
-					Name:        "^" + sigstore.IDTokenEnv + "$",
-					Description: "GitLab CI OIDC ID token for the sigstore audience (job id_tokens).",
-					Pattern:     true,
-					Secret:      true,
 				},
 				// runner-provided, identify the builder in the provenance (provenance.builderID)
 				{
@@ -81,22 +65,39 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 					Description: "GitHub workflow reference (runner-provided).",
 					Pattern:     true,
 				},
+				// github artifact attestation upload (runner-provided, GITHUB_TOKEN is passed to every generated job)
+				{
+					Name:        "GITHUB_TOKEN",
+					Description: "GitHub token with attestations: write, stores the bundle as GitHub artifact attestation.",
+					Secret:      true,
+				},
+				{
+					Name:        "^GITHUB_ACTIONS$",
+					Description: "Set to true in GitHub Actions (runner-provided).",
+					Pattern:     true,
+				},
+				{
+					Name:        "^GITHUB_REPOSITORY$",
+					Description: "GitHub repository owner/name (runner-provided).",
+					Pattern:     true,
+				},
+				{
+					Name:        "^GITHUB_API_URL$",
+					Description: "GitHub API URL (runner-provided).",
+					Pattern:     true,
+				},
 				{
 					Name:        "^CI_RUNNER_ID$",
 					Description: "GitLab runner id (runner-provided).",
 					Pattern:     true,
 				},
-			},
-			IDTokens: []actionsdk.ActionAccessIDToken{
-				{Name: sigstore.IDTokenEnv, Audience: sigstore.Audience},
-			},
-			Network: []actionsdk.ActionAccessNetwork{
-				{Host: "*.actions.githubusercontent.com:443"}, // github oidc token endpoint (host varies per runner)
-				{Host: "tuf-repo-cdn.sigstore.dev:443"},       // trusted root / signing config
-				{Host: "fulcio.sigstore.dev:443"},             // signing certificate
-				{Host: "rekor.sigstore.dev:443"},              // transparency log (v1)
-				{Host: "*.rekor.sigstore.dev:443"},            // transparency log (v2 shards)
-				{Host: "timestamp.sigstore.dev:443"},          // timestamp authority
+			}, common.SigstoreIDTokenAccessEnv...),
+			IDTokens: common.SigstoreIDTokens,
+			Network: slices.Concat(common.NetworkSigstore, []actionsdk.ActionAccessNetwork{
+				{Host: "api.github.com:443"}, // github artifact attestation upload
+			}),
+			Resources: []actionsdk.ActionAccessResource{
+				actionsdk.ResourceAttestations,
 			},
 		},
 		Input: actionsdk.ActionInput{
@@ -217,6 +218,7 @@ func (a Action) Execute() (err error) {
 	if err != nil {
 		return fmt.Errorf("failed to sign release provenance: %w", err)
 	}
+	a.logTransparencyLogEntries(bundle)
 
 	_, _, err = a.Sdk.ArtifactUploadV1(actionsdk.ArtifactUploadRequest{
 		File:         actionsdk.JoinPath(d.Config.TempDir, common.ReleaseAttestationFileName),
@@ -230,6 +232,8 @@ func (a Action) Execute() (err error) {
 	}
 
 	_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "signed release provenance", Context: map[string]interface{}{"bundle": common.ReleaseAttestationFileName}})
+
+	a.publishGitHubAttestation(d.Env, bundle)
 	return nil
 }
 
@@ -248,4 +252,20 @@ func (a Action) artifactSHA256(d *actionsdk.ProjectExecutionContextV1Response, a
 		return "", fmt.Errorf("failed to hash artifact %s: %w", artifact.ArtifactID, err)
 	}
 	return digest, nil
+}
+
+// logTransparencyLogEntries logs the Rekor entries of the bundle, with a search.sigstore.dev link where available.
+func (a Action) logTransparencyLogEntries(bundle []byte) {
+	entries, err := sigstore.TransparencyLogEntries(bundle)
+	if err != nil {
+		_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "warn", Message: "failed to read transparency log entries from sigstore bundle", Context: map[string]interface{}{"error": err.Error()}})
+		return
+	}
+	for _, entry := range entries {
+		ctx := map[string]interface{}{"log_index": entry.LogIndex, "kind": entry.Kind + "/" + entry.KindVersion}
+		if entry.SearchURL != "" {
+			ctx["url"] = entry.SearchURL
+		}
+		_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "uploaded to rekor transparency log", Context: ctx})
+	}
 }

@@ -94,6 +94,7 @@ const (
 	ResourceReleases       ActionAccessResource = "releases"
 	ResourcePackages       ActionAccessResource = "packages"
 	ResourceSecurityEvents ActionAccessResource = "security-events"
+	ResourceAttestations   ActionAccessResource = "attestations" // github artifact attestations (attestations: write)
 )
 
 type ActionInput struct {
