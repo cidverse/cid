@@ -68,6 +68,13 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
         // Use a strong password to protect the key, store it in the MAVEN_GPG_SIGN_PASSWORD secret.
         gpg --armor --export-secret-keys A1B2C3D4E5F6G7H8 | base64 -w0
         // Now store the secret key in the MAVEN_GPG_SIGN_PRIVATEKEY
+
+        **Sigstore**
+
+        Releases (git tags) on github.com / gitlab.com are signed keyless with Sigstore using the CI job's OIDC identity, every published file gets a <file>.sigstore.json bundle.
+        cid applies the sigstore-java gradle plugin (dev.sigstore.sign-base) to every project with maven-publish via an init script, projects that apply dev.sigstore.sign themselves keep their own configuration.
+        The plugin resolves dev.sigstore:sigstore-java from the project repositories (e.g. mavenCentral()).
+        Set CID_SIGSTORE_SIGN=false to disable it, signing records the repository and workflow in the public Rekor transparency log.
         `,
 		Category: "publish",
 		Scope:    actionsdk.ActionScopeModule,
@@ -78,7 +85,7 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 			},
 		},
 		Access: actionsdk.ActionAccess{
-			Environment: []actionsdk.ActionAccessEnv{
+			Environment: append([]actionsdk.ActionAccessEnv{
 				{
 					Name:        "WRAPPER_VERIFICATION",
 					Description: "Enable verification of the gradle wrapper",
@@ -172,6 +179,10 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 					Secret:      true,
 				},
 				{
+					Name:        common.SigstoreSignEnv,
+					Description: "Set to false to disable keyless Sigstore signing of releases.",
+				},
+				{
 					Name:        "GITHUB_ACTOR",
 					Description: "The GitHub actor to use for pushing the artifacts to a maven repository on GitHub Packages (https://maven.pkg.github.com/).",
 				},
@@ -180,14 +191,15 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 					Description: "The GitHub token to use for pushing the artifacts to a maven repository on GitHub Packages (https://maven.pkg.github.com/).",
 					Secret:      true,
 				},
-			},
+			}, common.SigstoreIDTokenAccessEnv...),
+			IDTokens: common.SigstoreIDTokens,
 			Executables: []actionsdk.ActionAccessExecutable{
 				{
 					Name:       "java",
 					Constraint: ">= 21.0.0-0",
 				},
 			},
-			Network: common.MergeActionAccessNetwork(gradlecommon.NetworkJvm, gradlecommon.NetworkGradle, gradlecommon.NetworkBuild, gradlecommon.NetworkPublish),
+			Network: common.MergeActionAccessNetwork(gradlecommon.NetworkJvm, gradlecommon.NetworkGradle, gradlecommon.NetworkBuild, gradlecommon.NetworkPublish, common.NetworkSigstore),
 		},
 	}
 }
@@ -304,6 +316,24 @@ func (a Action) Execute() (err error) {
 		`--console=plain`,
 		`--stacktrace`,
 	}
+
+	// keyless sigstore signing of releases
+	if common.SigstoreSignRelease(d.Env) {
+		sigstoreEnv := common.SigstoreJavaEnv(d.Env)
+		if len(sigstoreEnv) == 0 {
+			_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "warn", Message: "no OIDC ID token available, skipping sigstore signing"})
+		} else {
+			initScript := actionsdk.JoinPath(d.Config.TempDir, "cid-sigstore.init.gradle")
+			if err = a.Sdk.FileWriteV1(initScript, []byte(sigstoreInitScript)); err != nil {
+				return fmt.Errorf("failed to write sigstore init script: %w", err)
+			}
+			publishArgs = append(publishArgs, fmt.Sprintf(`--init-script %q`, initScript))
+			for k, v := range sigstoreEnv {
+				publishEnv[k] = v
+			}
+		}
+	}
+
 	cmdResult, err := a.Sdk.ExecuteCommandV1(actionsdk.ExecuteCommandV1Request{
 		Command: gradlecommon.GradleWrapperCommand(strings.Join(publishArgs, " "), gradleWrapperJar),
 		WorkDir: d.Module.ModuleDir,

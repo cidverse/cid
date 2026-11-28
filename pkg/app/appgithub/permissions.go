@@ -15,6 +15,7 @@ type WorkflowPermission struct {
 // jobPermissionOrder defines the stable order in which scopes are rendered.
 var jobPermissionOrder = []string{
 	"actions",
+	"attestations",
 	"contents",
 	"id-token",
 	"security-events",
@@ -41,6 +42,8 @@ func jobPermissions(step plangenerate.Step, workflowType string) []WorkflowPermi
 				permissions["security-events"] = WorkflowPermission{Name: "security-events", Level: "write", Reason: "required: upload security events"}
 			case actionsdk.ResourceReleases:
 				permissions["contents"] = WorkflowPermission{Name: "contents", Level: "write", Reason: "required: create release"}
+			case actionsdk.ResourceAttestations:
+				permissions["attestations"] = WorkflowPermission{Name: "attestations", Level: "write", Reason: "required: upload artifact attestations"}
 			case actionsdk.ResourcePackages:
 				permissions["packages"] = WorkflowPermission{Name: "packages", Level: "write", Reason: "required: publication"}
 			}

@@ -137,3 +137,60 @@ func TestGradlePublishWithHeaderAuth(t *testing.T) {
 	err := action.Execute()
 	assert.NoError(t, err)
 }
+
+func TestGradlePublishSigstoreGitHub(t *testing.T) {
+	sdk := common.TestSetup(t)
+	sdk.On("ModuleExecutionContextV1").Return(gradlecommon.GradleTestData(map[string]string{
+		"WRAPPER_VERIFICATION":           "false",
+		"MAVEN_REPO_URL":                 "http://localhost:9100/test",
+		"NCI_REPOSITORY_REMOTE":          "https://github.com/cidverse/cid.git",
+		"ACTIONS_ID_TOKEN_REQUEST_URL":   "https://pipelines.actions.githubusercontent.com/token",
+		"ACTIONS_ID_TOKEN_REQUEST_TOKEN": "request-token",
+	}, false), nil)
+	sdk.On("FileExistsV1", "/my-project/gradlew").Return(true)
+	sdk.On("FileExistsV1", "/my-project/gradle/wrapper/gradle-wrapper.jar").Return(true)
+	sdk.On("FileWriteV1", "/my-project/.tmp/cid-sigstore.init.gradle", []byte(sigstoreInitScript)).Return(nil)
+	sdk.On("ExecuteCommandV1", actionsdk.ExecuteCommandV1Request{
+		Command: `java -Dorg.gradle.appname="gradlew" -classpath "/my-project/gradle/wrapper/gradle-wrapper.jar" org.gradle.wrapper.GradleWrapperMain -Pversion="1.0.0" publish --no-daemon --warning-mode=all --console=plain --stacktrace --init-script "/my-project/.tmp/cid-sigstore.init.gradle"`,
+		WorkDir: "/my-project",
+		Env: map[string]string{
+			"MAVEN_REPO_URL":      "http://localhost:9100/test",
+			"MAVEN_REPO_USERNAME": "",
+			"MAVEN_REPO_PASSWORD": "",
+			"GITHUB_ACTIONS":      "true",
+		},
+	}).Return(&actionsdk.ExecuteCommandV1Response{Code: 0}, nil)
+
+	action := Action{Sdk: sdk}
+	err := action.Execute()
+	assert.NoError(t, err)
+}
+
+func TestGradlePublishSigstoreSkipsSnapshots(t *testing.T) {
+	sdk := common.TestSetup(t)
+	data := gradlecommon.GradleTestData(map[string]string{
+		"WRAPPER_VERIFICATION":  "false",
+		"MAVEN_REPO_URL":        "http://localhost:9100/test",
+		"NCI_REPOSITORY_REMOTE": "https://gitlab.com/cidverse/cid.git",
+		"SIGSTORE_ID_TOKEN":     "gitlab-id-token",
+	}, false)
+	data.Env["NCI_COMMIT_REF_TYPE"] = "branch"
+	data.Env["MAVEN_VERSION"] = "main-SNAPSHOT"
+	sdk.On("ModuleExecutionContextV1").Return(data, nil)
+	sdk.On("FileExistsV1", "/my-project/gradlew").Return(true)
+	sdk.On("FileExistsV1", "/my-project/gradle/wrapper/gradle-wrapper.jar").Return(true)
+	sdk.On("ExecuteCommandV1", actionsdk.ExecuteCommandV1Request{
+		Command: `java -Dorg.gradle.appname="gradlew" -classpath "/my-project/gradle/wrapper/gradle-wrapper.jar" org.gradle.wrapper.GradleWrapperMain -Pversion="main-SNAPSHOT" publish --no-daemon --warning-mode=all --console=plain --stacktrace`,
+		WorkDir: "/my-project",
+		Env: map[string]string{
+			"MAVEN_REPO_URL":      "http://localhost:9100/test",
+			"MAVEN_REPO_USERNAME": "",
+			"MAVEN_REPO_PASSWORD": "",
+		},
+	}).Return(&actionsdk.ExecuteCommandV1Response{Code: 0}, nil)
+
+	action := Action{Sdk: sdk}
+	err := action.Execute()
+	assert.NoError(t, err)
+	sdk.AssertNotCalled(t, "FileWriteV1", mock.Anything, mock.Anything)
+}

@@ -68,6 +68,7 @@ func TestRenderWorkflowJobPermissionsOverrideBaseline(t *testing.T) {
 		{Name: "container-publish", Slug: "container-publish", Access: plangenerate.StepAccess{Resources: []actionsdk.ActionAccessResource{actionsdk.ResourcePackages}}},
 		{Name: "zizmor-scan", Slug: "zizmor-scan", Access: plangenerate.StepAccess{Resources: []actionsdk.ActionAccessResource{actionsdk.ResourceSecurityEvents}}},
 		{Name: "github-pr-comment", Slug: "github-pr-comment"},
+		{Name: "sigstore-sign", Slug: "sigstore-sign", Access: plangenerate.StepAccess{Resources: []actionsdk.ActionAccessResource{actionsdk.ResourceAttestations}}},
 	}
 
 	result, err := renderWorkflow(data, "wf-main.gohtml", "")
@@ -86,6 +87,11 @@ func TestRenderWorkflowJobPermissionsOverrideBaseline(t *testing.T) {
 
 	commentPermissions := renderedJobPermissions(t, result.WorkflowContent, "github-pr-comment")
 	assert.Equal(t, "write", commentPermissions["pull-requests"])
+
+	signPermissions := renderedJobPermissions(t, result.WorkflowContent, "sigstore-sign")
+	assert.Equal(t, "write", signPermissions["attestations"])
+	assert.Equal(t, "write", signPermissions["id-token"])
+	assert.NotContains(t, releasePermissions, "attestations")
 }
 
 func TestRenderWorkflowJobPermissionsPullRequestDoesNotEscalate(t *testing.T) {
@@ -99,6 +105,7 @@ func TestRenderWorkflowJobPermissionsPullRequestDoesNotEscalate(t *testing.T) {
 				actionsdk.ResourceReleases,
 				actionsdk.ResourcePackages,
 				actionsdk.ResourceSecurityEvents,
+				actionsdk.ResourceAttestations,
 			}},
 		},
 	}
@@ -110,6 +117,7 @@ func TestRenderWorkflowJobPermissionsPullRequestDoesNotEscalate(t *testing.T) {
 	assert.Equal(t, "read", permissions["contents"])
 	assert.NotContains(t, permissions, "packages")
 	assert.NotContains(t, permissions, "security-events")
+	assert.NotContains(t, permissions, "attestations")
 	assert.NotContains(t, permissions, "id-token", "pull requests must not be able to mint an OIDC token")
 }
 
