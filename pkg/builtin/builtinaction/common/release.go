@@ -29,11 +29,15 @@ const (
 	ReleaseAttestationModule = "root"
 )
 
-// ReleaseArtifactQuery selects every artifact published as a release asset.
-const ReleaseArtifactQuery = `(artifact_type == "binary" || artifact_type == "signature" || artifact_type == "checksum" || artifact_type == "sbom" || (artifact_type == "attestation" && format == "provenance"))`
+// releaseSBOMQuery selects the SBOMs that are released and signed: only the cid SBOMs written by sbom-merge (SPDX 3
+// master + CycloneDX export), the tool SBOMs they were merged from stay CI artifacts.
+const releaseSBOMQuery = `(artifact_type == "` + SBOMArtifactType + `" && name.startsWith("` + CIDSBOMPrefix + `"))`
 
-// SignableArtifactQuery selects the artifacts to sign: binaries, their provenance statements and SBOMs.
-const SignableArtifactQuery = `(artifact_type == "binary" || artifact_type == "sbom" || (artifact_type == "attestation" && format == "provenance"))`
+// ReleaseArtifactQuery selects every artifact published as a release asset.
+const ReleaseArtifactQuery = `(artifact_type == "binary" || artifact_type == "signature" || artifact_type == "checksum" || ` + releaseSBOMQuery + ` || (artifact_type == "attestation" && format == "provenance"))`
+
+// SignableArtifactQuery selects the artifacts to sign: binaries, their provenance statements and the cid SBOMs.
+const SignableArtifactQuery = `(artifact_type == "binary" || ` + releaseSBOMQuery + ` || (artifact_type == "attestation" && format == "provenance"))`
 
 // SigstoreSubjectQuery selects the artifacts covered by the sigstore release attestation: the signable artifacts plus
 // Maven Central Portal bundles (the zip and every file in it).

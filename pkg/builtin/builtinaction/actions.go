@@ -36,6 +36,7 @@ import (
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/poetry/poetrybuild"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/poetry/poetrytest"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/renovate/renovatelint"
+	"github.com/cidverse/cid/pkg/builtin/builtinaction/sbom/sbommerge"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/semgrep/semgrepscan"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/sign/signartifacts"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/sign/sigstoresign"
@@ -99,6 +100,8 @@ func GetActions(sdk actionsdk.SDKClient) map[string]actionsdk.Action {
 		semgrepscan.Action{Sdk: sdk},
 		// syft
 		syftsbom.Action{Sdk: sdk},
+		// sbom
+		sbommerge.Action{Sdk: sdk},
 		// trivy
 		trivyfsscan.Action{Sdk: sdk},
 		// zizmor

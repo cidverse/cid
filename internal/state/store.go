@@ -32,9 +32,10 @@ func GetStateFromFile(stateFile string) ActionStateContext { //nolint:gocritic
 
 func GetStateFromDirectory(stateDirectory string) ActionStateContext { //nolint:gocritic
 	state := ActionStateContext{
-		Version:   1,
-		Modules:   nil,
-		Artifacts: make(map[string]ActionArtifact),
+		Version:    1,
+		Modules:    nil,
+		Artifacts:  make(map[string]ActionArtifact),
+		StepAudits: make(map[string]StepAudit),
 	}
 
 	// iterate over all files in dir to find state-*.json files, load them and merge them
@@ -51,6 +52,8 @@ func GetStateFromDirectory(stateDirectory string) ActionStateContext { //nolint:
 		}
 
 		state = MergeStates(state, fileState)
+		// step states are stored as <artifact dir>/<step slug>/state.json
+		state.StepAudits[filepath.Base(filepath.Dir(file))] = StepAudit{AuditLog: fileState.AuditLog, ConsumedAuditLogs: fileState.ConsumedAuditLogs}
 	}
 
 	return state

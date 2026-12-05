@@ -282,9 +282,13 @@ func assignStepDependencies(steps []Step, context PlanContext) []Step {
 
 		// add dependencies based on required artifacts
 		for _, artifact := range catalogAction.Metadata.Input.Artifacts {
-			if producers, exists := artifactProducers[artifact.Key()]; exists {
-				dependencies = append(dependencies, producers...)
-				usesOutputOf = append(usesOutputOf, producers...)
+			for _, producer := range artifactProducers[artifact.Key()] {
+				// an action can consume and produce the same artifact type (e.g. sbom-merge), it never depends on itself
+				if producer == step.Slug {
+					continue
+				}
+				dependencies = append(dependencies, producer)
+				usesOutputOf = append(usesOutputOf, producer)
 			}
 		}
 

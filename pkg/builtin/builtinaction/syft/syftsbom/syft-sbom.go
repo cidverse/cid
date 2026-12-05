@@ -32,7 +32,7 @@ type Config struct {
 func (a Action) Metadata() actionsdk.ActionMetadata {
 	return actionsdk.ActionMetadata{
 		Name:        "syft-sbom",
-		Description: `Generates a software bill of materials (CycloneDX and SPDX) for the module using syft.`,
+		Description: `Generates a software bill of materials for the module using syft, in syft's own format: input of the cid SBOM (sbom-merge).`,
 		Category:    "sbom",
 		Scope:       actionsdk.ActionScopeModule,
 		Rules: []actionsdk.ActionRule{
@@ -46,14 +46,19 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 			Executables: []actionsdk.ActionAccessExecutable{
 				{
 					Name:       "syft",
-					Constraint: ">= 1.46.0", // spdx-json@3.0 output
+					Constraint: ">= 1.46.0",
 				},
 			},
 			// directory scans are offline by default (no remote license / parent pom lookups), update check is disabled
 			Network: []actionsdk.ActionAccessNetwork{},
 		},
 		Output: actionsdk.ActionOutput{
-			Artifacts: common.SBOMOutputArtifacts,
+			Artifacts: []actionsdk.ActionArtifactType{
+				{
+					Type:   common.SBOMArtifactType,
+					Format: common.SBOMFormatSyftJSON,
+				},
+			},
 		},
 	}
 }
@@ -81,10 +86,9 @@ func (a Action) Execute() (err error) {
 		return err
 	}
 
-	// files
-	cdxFile := actionsdk.JoinPath(d.Config.TempDir, fmt.Sprintf("syft-%s.cdx.json", d.Module.Slug))
-	spdxFile := actionsdk.JoinPath(d.Config.TempDir, fmt.Sprintf("syft-%s.spdx.json", d.Module.Slug))
-	spdx3File := actionsdk.JoinPath(d.Config.TempDir, fmt.Sprintf("syft-%s.spdx3.json", d.Module.Slug))
+	// syft's own format keeps everything syft knows (its CycloneDX encoder drops metadata, e.g. the commit a GitHub Action
+	// is pinned to); sbom-merge turns it into the released cid SBOM, it is no release asset itself
+	syftFile := actionsdk.JoinPath(d.Config.TempDir, fmt.Sprintf("syft-%s.syft.json", d.Module.Slug))
 
 	// generate
 	opts := []string{
@@ -97,12 +101,7 @@ func (a Action) Execute() (err error) {
 	if d.Env["NCI_COMMIT_REF_TYPE"] == "tag" && d.Env["NCI_COMMIT_REF_RELEASE"] != "" {
 		opts = append(opts, fmt.Sprintf("--source-version %q", d.Env["NCI_COMMIT_REF_RELEASE"]))
 	}
-	opts = append(opts,
-		fmt.Sprintf("--output %q", "cyclonedx-json="+cdxFile),
-		// SPDX 2.3 stays for consumers that don't read SPDX 3 yet, both versions are pinned explicitly
-		fmt.Sprintf("--output %q", "spdx-json@2.3="+spdxFile),
-		fmt.Sprintf("--output %q", "spdx-json@3.0="+spdx3File),
-	)
+	opts = append(opts, fmt.Sprintf("--output %q", "syft-json="+syftFile))
 	cmdResult, err := a.Sdk.ExecuteCommandV1(actionsdk.ExecuteCommandV1Request{
 		Command: strings.Join(opts, " "),
 		WorkDir: d.Module.ModuleDir,
@@ -116,29 +115,21 @@ func (a Action) Execute() (err error) {
 		return fmt.Errorf("syft sbom generation failed, exit code %d", cmdResult.Code)
 	}
 
-	// store sboms
-	for _, file := range []string{cdxFile, spdxFile, spdx3File} {
-		content, readErr := a.Sdk.FileReadV1(file)
-		if readErr != nil {
-			return fmt.Errorf("failed to read sbom %s: %w", file, readErr)
-		}
-
-		format, version, ok := common.DetectSBOMFormat([]byte(content))
-		if !ok {
-			return fmt.Errorf("syft output %s is not a valid sbom", file)
-		}
-
-		_, _, err = a.Sdk.ArtifactUploadV1(actionsdk.ArtifactUploadRequest{
-			File:          file,
-			Module:        d.Module.Slug,
-			Type:          common.SBOMArtifactType,
-			Format:        format,
-			FormatVersion: version,
-		})
-		if err != nil {
-			return err
-		}
+	// store sbom
+	syftContent, err := a.Sdk.FileReadV1(syftFile)
+	if err != nil {
+		return fmt.Errorf("failed to read sbom %s: %w", syftFile, err)
 	}
-
-	return nil
+	syftVersion, ok := common.DetectSyftJSON([]byte(syftContent))
+	if !ok {
+		return fmt.Errorf("syft output %s is not a valid syft-json document", syftFile)
+	}
+	_, _, err = a.Sdk.ArtifactUploadV1(actionsdk.ArtifactUploadRequest{
+		File:          syftFile,
+		Module:        d.Module.Slug,
+		Type:          common.SBOMArtifactType,
+		Format:        common.SBOMFormatSyftJSON,
+		FormatVersion: syftVersion,
+	})
+	return err
 }

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/cidverse/cid/pkg/core/actionsdk"
+	"github.com/cidverse/go-rules/pkg/expr"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -120,4 +121,42 @@ func TestReleaseFileNamesMavenBundles(t *testing.T) {
 		b.ArtifactID:   "b_central-bundle.zip",
 		lib.ArtifactID: "lib-1.0.0.bundle.zip",
 	}, ReleaseFileNames([]*actionsdk.Artifact{a, b, lib}))
+}
+
+// TestReleaseQueriesOnlyCIDSBOMs: of all SBOMs only the cid SBOMs (sbom-merge) are released, signed and attested, the
+// tool SBOMs they were merged from stay CI artifacts. Evaluated like ArtifactListV1 does.
+func TestReleaseQueriesOnlyCIDSBOMs(t *testing.T) {
+	matches := func(query string, a actionsdk.Artifact) bool {
+		ok, err := expr.EvalBooleanExpression(query, map[string]interface{}{
+			"id":             a.ArtifactID,
+			"module":         a.Module,
+			"artifact_type":  a.Type,
+			"name":           a.Name,
+			"format":         a.Format,
+			"format_version": a.FormatVersion,
+		})
+		require.NoError(t, err)
+		return ok
+	}
+
+	released := []actionsdk.Artifact{
+		{ArtifactID: "app|sbom|cid-app.spdx3.json", Module: "app", Name: "cid-app.spdx3.json", Type: "sbom", Format: "spdx-json", FormatVersion: "3.0.1"},
+		{ArtifactID: "app|sbom|cid-app.cdx.json", Module: "app", Name: "cid-app.cdx.json", Type: "sbom", Format: "cyclonedx-json", FormatVersion: "1.6"},
+		{ArtifactID: "app|binary|linux_amd64", Module: "app", Name: "linux_amd64", Type: "binary"},
+	}
+	internal := []actionsdk.Artifact{
+		{ArtifactID: "app|sbom|syft-app.cdx.json", Module: "app", Name: "syft-app.cdx.json", Type: "sbom", Format: "cyclonedx-json", FormatVersion: "1.6"},
+		{ArtifactID: "app|sbom|maven-target-bom.cdx.json", Module: "app", Name: "maven-target-bom.cdx.json", Type: "sbom", Format: "cyclonedx-json", FormatVersion: "1.6"},
+		// the prefix applies to the file name only
+		{ArtifactID: "cid-app|sbom|syft-cid-app.cdx.json", Module: "cid-app", Name: "syft-cid-app.cdx.json", Type: "sbom", Format: "cyclonedx-json"},
+		{ArtifactID: "app|report|cid-report.json", Module: "app", Name: "cid-report.json", Type: "report"},
+	}
+	for _, query := range []string{ReleaseArtifactQuery, SignableArtifactQuery, SigstoreSubjectQuery} {
+		for _, a := range released {
+			assert.True(t, matches(query, a), "%s should match %s", a.ArtifactID, query)
+		}
+		for _, a := range internal {
+			assert.False(t, matches(query, a), "%s should not match %s", a.ArtifactID, query)
+		}
+	}
 }

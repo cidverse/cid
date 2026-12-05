@@ -44,7 +44,7 @@ func TestSigstoreSign(t *testing.T) {
 	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.SigstoreSubjectQuery}).Return([]*actionsdk.Artifact{
 		{ArtifactID: "cli|binary|linux_amd64", Module: "cli", Name: "linux_amd64", Type: "binary", StepSlug: "go-build-cli", SHA256: cliSHA},
 		{ArtifactID: "server|binary|linux_amd64", Module: "server", Name: "linux_amd64", Type: "binary", StepSlug: "go-build-server"}, // no recorded digest, hashed after download
-		{ArtifactID: "cli|sbom|cli.cdx.json", Module: "cli", Name: "cli.cdx.json", Type: "sbom", Format: "cyclonedx-json", StepSlug: "syft-sbom", SHA256: "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},
+		{ArtifactID: "cli|sbom|cid-cli.cdx.json", Module: "cli", Name: "cid-cli.cdx.json", Type: "sbom", Format: "cyclonedx-json", StepSlug: "sbom-merge-cli", SHA256: "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},
 		{ArtifactID: "cli|attestation|linux_amd64.provenance.json", Module: "cli", Name: "linux_amd64.provenance.json", Type: "attestation", Format: "provenance"},
 	}, nil)
 	serverFile := filepath.Join(tmpDir, "server_linux_amd64")
@@ -107,7 +107,7 @@ func TestSigstoreSign(t *testing.T) {
 	assert.Equal(t, map[string]string{
 		"cli_linux_amd64":    cliSHA,
 		"server_linux_amd64": serverSHA,
-		"cli.cdx.json":       "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+		"cid-cli.cdx.json":   "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
 	}, subjects, "binaries and sboms under their release asset names, the provenance itself is no subject")
 	assert.Equal(t, "git+https://github.com/cidverse/normalizeci.git@refs/tags/v1.2.0", signed.Signed.Predicate.BuildDefinition.ExternalParameters["source"])
 }

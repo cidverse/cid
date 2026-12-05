@@ -1,0 +1,73 @@
+{
+  "artifacts": [
+    {
+      "id": "7202525eee1041da", "name": "actions/checkout", "version": "v7.0.1", "type": "github-action",
+      "foundBy": "github-actions-usage-cataloger",
+      "locations": [ { "path": "/.github/workflows/cid-main.yml", "accessPath": "/.github/workflows/cid-main.yml" } ],
+      "licenses": [], "language": "", "cpes": [], "purl": "pkg:github/actions/checkout@v7.0.1",
+      "metadataType": "github-actions-use-statement",
+      "metadata": { "value": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "comment": "v7.0.1" }
+    },
+    {
+      "id": "a1b2c3d4", "name": "gradle-wrapper", "version": "UNKNOWN", "type": "java-archive",
+      "foundBy": "java-archive-cataloger",
+      "locations": [ { "path": "/gradle/wrapper/gradle-wrapper.jar", "accessPath": "/gradle/wrapper/gradle-wrapper.jar" } ],
+      "licenses": [ { "value": "Apache-2.0", "spdxExpression": "Apache-2.0", "type": "declared", "urls": [], "locations": [] } ],
+      "language": "java",
+      "cpes": [ { "cpe": "cpe:2.3:a:gradle:gradle-wrapper:*:*:*:*:*:*:*:*", "source": "syft-generated" },
+                { "cpe": "cpe:2.3:a:gradle_wrapper:gradle_wrapper:*:*:*:*:*:*:*:*", "source": "syft-generated" } ],
+      "purl": "pkg:maven/gradle-wrapper/gradle-wrapper",
+      "metadataType": "java-archive",
+      "metadata": { "virtualPath": "/gradle/wrapper/gradle-wrapper.jar", "manifest": { "main": [] } }
+    },
+    {
+      "id": "e5f6a7b8", "name": "slf4j-api", "version": "2.0.20", "type": "java-archive",
+      "foundBy": "java-archive-cataloger",
+      "locations": [ { "path": "/libs/app.jar", "accessPath": "/libs/app.jar" } ],
+      "licenses": [
+        { "value": "MIT License", "spdxExpression": "MIT", "type": "declared", "urls": [ "https://opensource.org/license/MIT" ], "locations": [] },
+        { "value": "Apache-2.0 OR MIT", "spdxExpression": "Apache-2.0 OR MIT", "type": "declared", "urls": [], "locations": [] },
+        { "value": "Some Custom License", "spdxExpression": "", "type": "declared", "urls": [], "locations": [] }
+      ],
+      "language": "java", "cpes": [], "purl": "pkg:maven/org.slf4j/slf4j-api@2.0.20",
+      "metadataType": "java-archive",
+      "metadata": {
+        "virtualPath": "/libs/app.jar:BOOT-INF/lib/slf4j-api-2.0.20.jar",
+        "digest": [ { "algorithm": "sha1", "value": "AB12CD" } ],
+        "pomProject": { "groupId": "org.slf4j", "artifactId": "slf4j-api", "version": "2.0.20", "name": "SLF4J API Module",
+                        "description": "The slf4j API", "url": "http://www.slf4j.org" }
+      }
+    },
+    {
+      "id": "c9d0e1f2", "name": "app", "version": "1.0.0", "type": "java-archive",
+      "foundBy": "java-archive-cataloger",
+      "locations": [ { "path": "/libs/app.jar", "accessPath": "/libs/app.jar" } ],
+      "licenses": [], "language": "java", "cpes": [], "purl": "pkg:maven/com.example/app@1.0.0",
+      "metadataType": "java-archive",
+      "metadata": { "virtualPath": "/libs/app.jar" }
+    },
+    {
+      "id": "deadbeef", "name": "glibc", "version": "2.39", "type": "deb", "foundBy": "dpkg-db-cataloger",
+      "locations": [], "licenses": [], "language": "", "cpes": [], "purl": "pkg:deb/ubuntu/glibc@2.39",
+      "metadataType": "dpkg-db-entry",
+      "metadata": { "package": "libc6", "files": [ { "path": "/lib/libc.so.6", "digest": { "algorithm": "md5", "value": "ff" } } ] }
+    }
+  ],
+  "artifactRelationships": [
+    { "parent": "e5f6a7b8", "child": "c9d0e1f2", "type": "dependency-of" },
+    { "parent": "c9d0e1f2", "child": "e5f6a7b8", "type": "contains" },
+    { "parent": "c9d0e1f2", "child": "f-1111", "type": "evident-by" }
+  ],
+  "files": [
+    { "id": "f-1111", "location": { "path": "/gradle/wrapper/gradle-wrapper.jar" },
+      "digests": [ { "algorithm": "sha1", "value": "4f4ad32658d8704946d21f466aab413fe3f71012" },
+                   { "algorithm": "sha256", "value": "81a82aaea5abcc8ff68b3dfcb58b3c3c429378efd98e7433460610fecd7ae45f" } ] },
+    { "id": "f-2222", "location": { "path": "/libs/app.jar" },
+      "digests": [ { "algorithm": "sha256", "value": "00aa" } ] },
+    { "id": "f-3333", "location": { "path": "/README.md" } }
+  ],
+  "source": { "id": "src-1", "name": "my-module", "version": "1.0.0", "type": "directory", "metadata": { "path": "." } },
+  "distro": {},
+  "descriptor": { "name": "syft", "version": "1.52.0" },
+  "schema": { "version": "16.1.13", "url": "https://raw.githubusercontent.com/anchore/syft/main/schema/json/schema-16.1.13.json" }
+}

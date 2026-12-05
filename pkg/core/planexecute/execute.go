@@ -146,7 +146,14 @@ func RunAction(actionContext api.ActionExecutionContext, catalogAction *catalog.
 		log.Error().Str("action", step.Name).Str("type", string(catalogAction.Type)).Msg("action type is not supported")
 	}
 
-	// state: store
+	// state: store, with what built this step's inputs (transitively) for the steps consuming its output
+	consumed := map[string][]state.AuditEvents{}
+	for _, entry := range localState.InputAuditLogs(step.UsesOutputOf, step.Slug) {
+		consumed[entry.Step] = entry.Events
+	}
+	if len(consumed) > 0 {
+		localState.ConsumedAuditLogs = consumed
+	}
 	stateFile := filepath.Join(actionContext.Paths.Artifact, step.Slug, "state.json")
 	err := state.WriteStateFile(stateFile, localState)
 	if err != nil {

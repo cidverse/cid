@@ -197,7 +197,7 @@ func (a Action) Execute() (err error) {
 	if specErr := envstruct.EnvMapToStruct(&spec, d.Env); specErr != nil {
 		_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "warn", Message: "failed to read nci spec, provenance may be incomplete", Context: map[string]interface{}{"error": specErr.Error()}})
 	}
-	statement, err := provenance.GenerateReleaseStatement(releaseSubjects, provenance.Input{NCI: spec, Env: d.Env}, buildStatements)
+	statement, err := provenance.GenerateReleaseStatement(releaseSubjects, provenance.Input{NCI: spec, Env: d.Env}, buildStatements, d.InputTools)
 	if err != nil {
 		return fmt.Errorf("failed to generate release provenance: %w", err)
 	}

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/cidverse/cid/internal/state"
+	"github.com/cidverse/cid/pkg/core/actionsdk"
 	nci "github.com/cidverse/normalizeci/pkg/ncispec/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -51,14 +52,23 @@ func TestGenerateReleaseStatement(t *testing.T) {
 
 	out, err := GenerateReleaseStatement([]ReleaseSubject{
 		{Name: "server_linux_amd64", SHA256: binarySHA, Module: "server", Step: "go-build-server", Type: "binary"},
-		{Name: "cli.cdx.json", SHA256: sbomSHA, Module: "cli", Step: "syft-sbom", Type: "sbom", Format: "cyclonedx-json"},
+		{Name: "cid-cli.cdx.json", SHA256: sbomSHA, Module: "cli", Step: "sbom-merge-cli", Type: "sbom", Format: "cyclonedx-json"},
 	}, Input{
 		NCI:   releaseTestSpec("https://gitlab.com/group/project/-/jobs/99", "2023-11-14T22:15:00Z"),
 		Env:   map[string]string{"CI_RUNNER_ID": "42"},
 		State: &state.ActionStateContext{AuditLog: []state.AuditEvents{{Type: "command", Payload: map[string]string{"binary": "ignored", "uri": "oci://ignored@sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}}}},
 		Step:  Step{Slug: "sigstore-sign"},
 		Now:   time.Date(2023, 11, 14, 22, 20, 0, 0, time.UTC),
-	}, statements)
+	}, statements, []actionsdk.ExecutedTool{
+		// already in a build statement
+		{Step: "go-build-server", Type: "command", Name: "go", URI: "oci://golang@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+		// steps without binaries (e.g. a library build, syft-sbom behind sbom-merge)
+		{Step: "gradle-build", Type: "command", Name: "java", Version: "21.0.5", URI: "oci://temurin@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", Reference: "temurin:21"},
+		// host executable: content digest only
+		{Step: "gradle-build", Type: "command", Name: "git", Version: "2.47.0", Digest: "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},
+		// neither uri nor digest: not verifiable, skipped
+		{Step: "gradle-build", Type: "command", Name: "unknown"},
+	})
 	require.NoError(t, err)
 
 	var statement map[string]interface{}
@@ -66,9 +76,9 @@ func TestGenerateReleaseStatement(t *testing.T) {
 	assert.Equal(t, PredicateType, statement["predicateType"])
 	assert.Equal(t, []interface{}{
 		map[string]interface{}{
-			"name":        "cli.cdx.json",
+			"name":        "cid-cli.cdx.json",
 			"digest":      map[string]interface{}{"sha256": sbomSHA},
-			"annotations": map[string]interface{}{"module": "cli", "step": "syft-sbom", "type": "sbom", "format": "cyclonedx-json"},
+			"annotations": map[string]interface{}{"module": "cli", "step": "sbom-merge-cli", "type": "sbom", "format": "cyclonedx-json"},
 		},
 		map[string]interface{}{
 			"name":        "server_linux_amd64",
@@ -89,13 +99,20 @@ func TestGenerateReleaseStatement(t *testing.T) {
 
 	var uris []string
 	for _, dep := range buildDefinition["resolvedDependencies"].([]interface{}) {
-		uris = append(uris, dep.(map[string]interface{})["uri"].(string))
+		d := dep.(map[string]interface{})
+		uri, _ := d["uri"].(string)
+		if uri == "" {
+			uri = d["name"].(string) + "@" + d["digest"].(map[string]interface{})["sha256"].(string)
+		}
+		uris = append(uris, uri)
 	}
 	assert.Equal(t, []string{
 		"git+https://gitlab.com/group/project.git@refs/tags/v1.0.0",
 		"oci://golang@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 		"oci://ghcr.io/cidverse/trivy@sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
-	}, uris, "source once, build dependencies merged without duplicates, the signing job's own audit log is ignored")
+		"oci://temurin@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+		"git@cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+	}, uris, "source once, build dependencies and input tools merged without duplicates, the signing job's own audit log is ignored")
 
 	metadata := predicate["runDetails"].(map[string]interface{})["metadata"].(map[string]interface{})
 	assert.Equal(t, "2023-11-14T22:05:00Z", metadata["startedOn"], "earliest build job")
@@ -103,18 +120,18 @@ func TestGenerateReleaseStatement(t *testing.T) {
 }
 
 func TestGenerateReleaseStatementWithoutBuildProvenance(t *testing.T) {
-	out, err := GenerateReleaseStatement([]ReleaseSubject{{Name: "app.cdx.json", SHA256: "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}}, Input{}, nil)
+	out, err := GenerateReleaseStatement([]ReleaseSubject{{Name: "app.cdx.json", SHA256: "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}}, Input{}, nil, nil)
 	require.NoError(t, err)
 	assert.True(t, json.Valid(out))
 }
 
 func TestGenerateReleaseStatementErrors(t *testing.T) {
-	_, err := GenerateReleaseStatement(nil, Input{}, nil)
+	_, err := GenerateReleaseStatement(nil, Input{}, nil, nil)
 	assert.Error(t, err, "no subjects")
 
-	_, err = GenerateReleaseStatement([]ReleaseSubject{{Name: "app"}}, Input{}, nil)
+	_, err = GenerateReleaseStatement([]ReleaseSubject{{Name: "app"}}, Input{}, nil, nil)
 	assert.Error(t, err, "subject without digest")
 
-	_, err = GenerateReleaseStatement([]ReleaseSubject{{Name: "app", SHA256: "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}}, Input{}, [][]byte{[]byte(`{"_type":"https://in-toto.io/Statement/v1","predicateType":"https://example.com/other"}`)})
+	_, err = GenerateReleaseStatement([]ReleaseSubject{{Name: "app", SHA256: "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}}, Input{}, [][]byte{[]byte(`{"_type":"https://in-toto.io/Statement/v1","predicateType":"https://example.com/other"}`)}, nil)
 	assert.Error(t, err, "foreign predicate type")
 }

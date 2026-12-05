@@ -13,6 +13,11 @@ func GetExecutableHash() (string, error) {
 		return "", err
 	}
 
+	return FileSHA256(path)
+}
+
+// FileSHA256 returns the hex encoded SHA-256 digest of the file's content.
+func FileSHA256(path string) (string, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return "", err

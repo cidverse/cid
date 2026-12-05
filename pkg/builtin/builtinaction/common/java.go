@@ -47,6 +47,10 @@ var nonExecutableJarSuffixes = []string{"-sources.jar", "-javadoc.jar", "-plain.
 // mavenBundleSkippedSuffixes are signature / checksum files in a bundle, they describe the other entries.
 var mavenBundleSkippedSuffixes = []string{".asc", ".md5", ".sha1", ".sha256", ".sha512", ".sigstore.json", ".sigstore"}
 
+// mavenBundleSkippedNames are repository metadata files in a bundle: no published artifact, the repository (e.g. Maven
+// Central) generates its own, and `<lastUpdated>` is a build timestamp, so their digest never matches a published file.
+var mavenBundleSkippedNames = []string{"maven-metadata.xml", "maven-metadata-local.xml"}
+
 // IsExecutableJar reports whether content is a jar whose manifest declares a Main-Class.
 func IsExecutableJar(content []byte) bool {
 	reader, err := zip.NewReader(bytes.NewReader(content), int64(len(content)))
@@ -111,7 +115,8 @@ type MavenBundleEntry struct {
 }
 
 // MavenBundleEntries returns the published files of a Maven Central Portal bundle with their digests, sorted by path.
-// Signatures and checksums (.asc, .md5, .sha1, .sha256, .sha512, .sigstore.json) are skipped.
+// Signatures and checksums (.asc, .md5, .sha1, .sha256, .sha512, .sigstore.json) and repository metadata
+// (maven-metadata.xml) are skipped.
 func MavenBundleEntries(content []byte) ([]MavenBundleEntry, error) {
 	reader, err := zip.NewReader(bytes.NewReader(content), int64(len(content)))
 	if err != nil {
@@ -120,7 +125,8 @@ func MavenBundleEntries(content []byte) ([]MavenBundleEntry, error) {
 
 	var entries []MavenBundleEntry
 	for _, f := range reader.File {
-		if f.FileInfo().IsDir() || slices.ContainsFunc(mavenBundleSkippedSuffixes, func(s string) bool { return strings.HasSuffix(f.Name, s) }) {
+		if f.FileInfo().IsDir() || slices.ContainsFunc(mavenBundleSkippedSuffixes, func(s string) bool { return strings.HasSuffix(f.Name, s) }) ||
+			slices.Contains(mavenBundleSkippedNames, path.Base(f.Name)) {
 			continue
 		}
 		rc, openErr := f.Open()

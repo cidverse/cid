@@ -89,3 +89,13 @@ func TestDiscoverSBOMs(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, 3, count)
 }
+
+func TestDetectSyftJSON(t *testing.T) {
+	version, ok := DetectSyftJSON([]byte(`{"artifacts":[],"descriptor":{"name":"syft","version":"1.52.0"},"schema":{"version":"16.1.0"}}`))
+	assert.True(t, ok)
+	assert.Equal(t, "16.1.0", version)
+	_, ok = DetectSyftJSON([]byte(`{"bomFormat":"CycloneDX"}`))
+	assert.False(t, ok)
+	_, ok = DetectSyftJSON([]byte(`not json`))
+	assert.False(t, ok)
+}

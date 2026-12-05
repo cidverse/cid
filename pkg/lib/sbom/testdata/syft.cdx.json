@@ -1,0 +1,66 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:4e8a2c33-7a1b-4b58-9c55-0d1f1c3c2a10",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-01T10:00:00Z",
+    "tools": {
+      "components": [
+        { "type": "application", "author": "anchore", "name": "syft", "version": "1.46.0" }
+      ]
+    },
+    "component": { "bom-ref": "af63bd4c8601b7f1", "type": "file", "name": "my-module" }
+  },
+  "components": [
+    {
+      "bom-ref": "pkg:maven/org.slf4j/slf4j-api@2.0.13?package-id=a1",
+      "type": "library",
+      "group": "org.slf4j",
+      "name": "slf4j-api",
+      "version": "2.0.13",
+      "licenses": [ { "license": { "id": "MIT" } } ],
+      "cpe": "cpe:2.3:a:slf4j:slf4j-api:2.0.13:*:*:*:*:*:*:*",
+      "purl": "pkg:maven/org.slf4j/slf4j-api@2.0.13",
+      "properties": [ { "name": "syft:package:foundBy", "value": "java-pom-cataloger" } ]
+    },
+    {
+      "bom-ref": "pkg:maven/com.example/my-module@1.0.0?package-id=b2",
+      "type": "library",
+      "group": "com.example",
+      "name": "my-module",
+      "version": "1.0.0",
+      "licenses": [ { "license": { "id": "Apache-2.0" } } ],
+      "purl": "pkg:maven/com.example/my-module@1.0.0",
+      "properties": [ { "name": "syft:package:foundBy", "value": "java-pom-cataloger" } ]
+    },
+    {
+      "bom-ref": "pkg:npm/%40scope/web-asset@1.2.3?package-id=c3",
+      "type": "library",
+      "name": "@scope/web-asset",
+      "version": "1.2.3",
+      "purl": "pkg:npm/%40scope/web-asset@1.2.3",
+      "properties": [ { "name": "syft:package:foundBy", "value": "javascript-lock-cataloger" } ]
+    },
+    {
+      "bom-ref": "pkg:maven/com.google.guava/guava@33.0.0-jre?package-id=d4",
+      "type": "library",
+      "group": "com.google.guava",
+      "name": "guava",
+      "version": "33.0.0-jre",
+      "hashes": [ { "alg": "SHA-1", "content": "161BA27964A62F241533807A46B8711B13C1D94B" } ],
+      "purl": "pkg:maven/com.google.guava/guava@33.0.0-jre",
+      "properties": [ { "name": "syft:package:foundBy", "value": "java-archive-cataloger" } ]
+    },
+    {
+      "bom-ref": "f-0a1b2c",
+      "type": "file",
+      "name": "/builds/acme/my-module/.github/workflows/ci.yml",
+      "hashes": [ { "alg": "SHA-1", "content": "0f343b0931126a20f133d67c2b018a3b5a4b7c1d" } ]
+    }
+  ],
+  "dependencies": [
+    { "ref": "af63bd4c8601b7f1", "dependsOn": [ "pkg:maven/com.example/my-module@1.0.0?package-id=b2" ] }
+  ]
+}

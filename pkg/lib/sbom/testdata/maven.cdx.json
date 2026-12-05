@@ -1,0 +1,65 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:0b5b2f8e-1d2c-4f7e-8a3b-9c6d5e4f3a21",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-01T09:58:00Z",
+    "tools": {
+      "components": [
+        { "type": "library", "author": "OWASP Foundation", "group": "org.cyclonedx", "name": "cyclonedx-maven-plugin", "version": "2.9.1" }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "bom-ref": "pkg:maven/com.example/my-module@1.0.0?type=jar",
+      "group": "com.example",
+      "name": "my-module",
+      "version": "1.0.0",
+      "purl": "pkg:maven/com.example/my-module@1.0.0?type=jar"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.slf4j/slf4j-api@2.0.13?type=jar",
+      "publisher": "QOS.ch",
+      "group": "org.slf4j",
+      "name": "slf4j-api",
+      "version": "2.0.13",
+      "scope": "required",
+      "hashes": [ { "alg": "SHA-256", "content": "E7C2A48E8515BA1F49FA637D57B4E2F590B3F5BCF81D6D1A5BB0D1D1C1E1F1A1" } ],
+      "description": "The slf4j API",
+      "copyright": "Copyright (c) 2004-2024 QOS.ch",
+      "licenses": [ { "license": { "id": "MIT" } } ],
+      "purl": "pkg:maven/org.slf4j/slf4j-api@2.0.13?type=jar",
+      "externalReferences": [
+        { "type": "website", "url": "http://www.slf4j.org" },
+        { "type": "vcs", "url": "https://github.com/qos-ch/slf4j" },
+        { "type": "bom", "url": "https://example.com/slf4j.cdx.json" }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.junit.jupiter/junit-jupiter-api@5.10.2?type=jar",
+      "supplier": { "name": "JUnit" },
+      "group": "org.junit.jupiter",
+      "name": "junit-jupiter-api",
+      "version": "5.10.2",
+      "scope": "optional",
+      "licenses": [ { "license": { "name": "Eclipse Public License v2.0", "url": "https://www.eclipse.org/legal/epl-v20.html" } } ],
+      "purl": "pkg:maven/org.junit.jupiter/junit-jupiter-api@5.10.2?type=jar"
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "pkg:maven/com.example/my-module@1.0.0?type=jar",
+      "dependsOn": [
+        "pkg:maven/org.slf4j/slf4j-api@2.0.13?type=jar",
+        "pkg:maven/org.junit.jupiter/junit-jupiter-api@5.10.2?type=jar"
+      ]
+    },
+    { "ref": "pkg:maven/org.slf4j/slf4j-api@2.0.13?type=jar", "dependsOn": [] },
+    { "ref": "pkg:maven/org.junit.jupiter/junit-jupiter-api@5.10.2?type=jar", "dependsOn": [] }
+  ]
+}

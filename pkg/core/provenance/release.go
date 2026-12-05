@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/cidverse/cid/pkg/core/actionsdk"
 	slsa "github.com/in-toto/attestation/go/predicates/provenance/v1"
 	attestation "github.com/in-toto/attestation/go/v1"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -36,10 +37,11 @@ type ReleaseSubject struct {
 //
 // The predicate describes the pipeline run (source, workflow, builder, invocation) as seen by the job generating it, in.
 // in.Step and in.State are ignored, per-step details are recorded as subject annotations instead. The resolved
-// dependencies of buildStatements (the per-artifact statements of GenerateStatement, written by the build steps) are
-// merged in, so the actions / tools / inputs of every build step are listed once. Job specific internal parameters
+// dependencies of buildStatements (the per-artifact statements of GenerateStatement, written by the build steps) and
+// the tools that ran in the steps producing the release files (tools, transitively: the same build tools the cid SBOM
+// lists, also for releases without binaries) are merged in, every dependency once. Job specific internal parameters
 // (runner, job id / name) are dropped as they differ between the jobs of the run.
-func GenerateReleaseStatement(subjects []ReleaseSubject, in Input, buildStatements [][]byte) ([]byte, error) {
+func GenerateReleaseStatement(subjects []ReleaseSubject, in Input, buildStatements [][]byte, tools []actionsdk.ExecutedTool) ([]byte, error) {
 	if len(subjects) == 0 {
 		return nil, fmt.Errorf("release statement needs at least one subject")
 	}
@@ -75,6 +77,16 @@ func GenerateReleaseStatement(subjects []ReleaseSubject, in Input, buildStatemen
 				metadata.StartedOn = started
 			}
 		}
+	}
+
+	// the tools of every step the release files came from (audit logs), also those producing no binary (libraries)
+	for _, dep := range ToolDependencies(tools) {
+		key := dependencyKey(dep)
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		predicate.BuildDefinition.ResolvedDependencies = append(predicate.BuildDefinition.ResolvedDependencies, dep)
 	}
 
 	if err = predicate.Validate(); err != nil {

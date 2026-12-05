@@ -16,12 +16,35 @@ const (
 	SBOMArtifactType    = "sbom"
 	SBOMFormatCycloneDX = "cyclonedx-json"
 	SBOMFormatSPDX      = "spdx-json"
+	// SBOMFormatSyftJSON is syft's native format, kept as CI artifact: it has metadata the CycloneDX encoder drops (e.g.
+	// the commit a GitHub Action is pinned to), never released.
+	SBOMFormatSyftJSON = "syft-json"
+
+	// CIDSBOMPrefix is the file name prefix of the cid SBOMs written by sbom-merge (`cid-<module>.spdx3.json` /
+	// `cid-<module>.cdx.json`), the only SBOMs that are released and signed. Tool SBOMs must not use it.
+	CIDSBOMPrefix = "cid-"
 )
 
 // SBOMOutputArtifacts are the artifact types declared by actions that produce or discover SBOMs.
 var SBOMOutputArtifacts = []actionsdk.ActionArtifactType{
 	{Type: SBOMArtifactType, Format: SBOMFormatCycloneDX},
 	{Type: SBOMArtifactType, Format: SBOMFormatSPDX},
+}
+
+// DetectSyftJSON reports whether content is syft's native JSON format and returns its schema version.
+func DetectSyftJSON(content []byte) (version string, ok bool) {
+	var doc struct {
+		Descriptor struct {
+			Name string `json:"name"`
+		} `json:"descriptor"`
+		Schema struct {
+			Version string `json:"version"`
+		} `json:"schema"`
+	}
+	if err := json.Unmarshal(content, &doc); err != nil || doc.Descriptor.Name != "syft" {
+		return "", false
+	}
+	return doc.Schema.Version, true
 }
 
 // SBOMDiscovery describes where a build system's plugins write SBOMs.

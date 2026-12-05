@@ -87,17 +87,21 @@ func (sdk ActionSDK) ExecuteCommandV1(req actionsdk.ExecuteCommandV1Request) (*a
 	var exitErr *exec.ExitError
 	isExitError := errors.As(cmdErr, &exitErr)
 	if selectedCandidate != nil {
+		payload := map[string]string{
+			"binary":    selectedCandidate.GetName(),
+			"version":   selectedCandidate.GetVersion(),
+			"uri":       selectedCandidate.GetUri(),
+			"reference": selectedCandidate.GetNamedReference(),
+			// unresolved {ENV} placeholders, the audit log is persisted in the uploaded state.json
+			"command": redact.Redact(req.Command),
+		}
+		if digest := candidateDigest(selectedCandidate); digest != "" {
+			payload["digest"] = digest
+		}
 		sdk.State.AuditLog = append(sdk.State.AuditLog, state.AuditEvents{
 			Timestamp: time.Now().UTC(),
 			Type:      "command",
-			Payload: map[string]string{
-				"binary":    selectedCandidate.GetName(),
-				"version":   selectedCandidate.GetVersion(),
-				"uri":       selectedCandidate.GetUri(),
-				"reference": selectedCandidate.GetNamedReference(),
-				// unresolved {ENV} placeholders, the audit log is persisted in the uploaded state.json
-				"command": redact.Redact(req.Command),
-			},
+			Payload:   payload,
 		})
 	}
 
@@ -142,4 +146,25 @@ func replaceCommandPlaceholders(input string, env map[string]string) string {
 	}
 
 	return input
+}
+
+// candidateDigest returns the content digest (`sha256:<hex>`) of a host executable, which has no pinned reference of its
+// own (container images are pinned by their uri, nix by its store path); empty for other candidates or if unreadable.
+func candidateDigest(candidate executable.Executable) string {
+	var path string
+	switch c := candidate.(type) {
+	case executable.ExecCandidate:
+		path = c.AbsolutePath
+	case *executable.ExecCandidate:
+		path = c.AbsolutePath
+	}
+	if path == "" {
+		return ""
+	}
+	hash, err := util.FileSHA256(path)
+	if err != nil {
+		slog.With("path", path).With("error", err).Warn("failed to hash executable for the audit log")
+		return ""
+	}
+	return "sha256:" + hash
 }

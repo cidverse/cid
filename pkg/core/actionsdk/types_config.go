@@ -66,6 +66,8 @@ type ProjectExecutionContextV1Response struct {
 	Config     *ConfigV1Response `json:"config"`
 	Env        map[string]string `json:"env"`
 	Modules    []*ProjectModule  `json:"modules"`
+	// InputTools are the tools that ran in the steps whose output this step consumes, see ModuleExecutionContextV1Response.
+	InputTools []ExecutedTool `json:"input-tools,omitempty"`
 }
 
 type ModuleExecutionContextV1Response struct {
@@ -74,6 +76,27 @@ type ModuleExecutionContextV1Response struct {
 	Env        map[string]string `json:"env"`
 	Module     *ProjectModule
 	Deployment *DeploymentV1Response
+	// InputTools are the tools that ran in the steps whose output this step consumes and, transitively, the steps those
+	// consumed (their audit logs): container actions and executables, not cid's builtin actions (part of cid itself).
+	InputTools []ExecutedTool `json:"input-tools,omitempty"`
+}
+
+// ExecutedTool is a container action or executable that ran in a step, from the step's audit log.
+type ExecutedTool struct {
+	// Step is the slug of the step the tool ran in.
+	Step string `json:"step"`
+	// Type is `action` (container action) or `command` (executable).
+	Type string `json:"type"`
+	// Name is the action (`<repository>/<name>`) or executable name.
+	Name    string `json:"name"`
+	Version string `json:"version,omitempty"`
+	// URI is the digest-pinned identifier (e.g. `oci://<image>@sha256:<digest>`, `nix-store:/<path>`), empty for an
+	// executable found on the host.
+	URI string `json:"uri,omitempty"`
+	// Reference is the human readable reference (e.g. the image tag), informational only.
+	Reference string `json:"reference,omitempty"`
+	// Digest is the content digest (`sha256:<hex>`) of a host executable, which has no pinned uri.
+	Digest string `json:"digest,omitempty"`
 }
 
 type EnvironmentV1Response struct {

@@ -12,6 +12,7 @@ import (
 
 	"github.com/cidverse/cid/internal/state"
 	"github.com/cidverse/cid/pkg/constants"
+	"github.com/cidverse/cid/pkg/core/actionsdk"
 	"github.com/cidverse/cid/pkg/util"
 
 	"github.com/cidverse/cidverseutils/redact"
@@ -295,24 +296,17 @@ func resolvedDependencies(in Input) []*attestation.ResourceDescriptor {
 			continue
 		}
 
-		uri := record.Payload["uri"]
-		digest := digestFromReference(uri)
-		if !isMeaningfulURI(uri) && len(digest) == 0 {
-			// builtin actions have no container reference, they are covered by the builder version
+		dep := toolDependency(name, record.Payload["uri"], record.Payload["digest"], record.Payload["reference"], record.Payload["version"])
+		if dep == nil {
 			continue
 		}
-		key := name + "|" + uri
+		key := name + "|" + dep.GetUri()
 		if seen[key] {
 			continue
 		}
 		seen[key] = true
 
-		deps = append(deps, &attestation.ResourceDescriptor{
-			Name:        name,
-			Uri:         uri,
-			Digest:      digest,
-			Annotations: referenceAnnotations(record.Payload["reference"], record.Payload["version"], digest),
-		})
+		deps = append(deps, dep)
 	}
 
 	// input artifacts, produced by steps this step consumes the output of
@@ -441,6 +435,47 @@ func parseTimestamp(value string) *timestamppb.Timestamp {
 		return nil
 	}
 	return timestamppb.New(t.UTC())
+}
+
+// toolDependency returns the resolved dependency of a tool that ran (container action / executable): identified by its
+// digest-pinned uri (container image, nix store path) or, for a host executable, its content digest (`sha256:<hex>`).
+// nil for a tool with neither: builtin actions have no container reference, they are covered by the builder version.
+func toolDependency(name string, uri string, contentDigest string, reference string, version string) *attestation.ResourceDescriptor {
+	digest := digestFromReference(uri)
+	if len(digest) == 0 {
+		digest = digestSet(contentDigest)
+	}
+	if !isMeaningfulURI(uri) {
+		uri = ""
+	}
+	if uri == "" && len(digest) == 0 {
+		return nil
+	}
+
+	return &attestation.ResourceDescriptor{
+		Name:        name,
+		Uri:         uri,
+		Digest:      digest,
+		Annotations: referenceAnnotations(reference, version, digest),
+	}
+}
+
+// ToolDependencies returns the resolved dependencies of the tools that ran in the steps a step consumed the output of
+// (actionsdk.ExecutedTool, from their audit logs), deduplicated, in the given order.
+func ToolDependencies(tools []actionsdk.ExecutedTool) []*attestation.ResourceDescriptor {
+	var deps []*attestation.ResourceDescriptor
+	seen := map[string]bool{}
+	for _, tool := range tools {
+		dep := toolDependency(tool.Name, tool.URI, tool.Digest, tool.Reference, tool.Version)
+		if dep == nil {
+			continue
+		}
+		if key := dependencyKey(dep); !seen[key] {
+			seen[key] = true
+			deps = append(deps, dep)
+		}
+	}
+	return deps
 }
 
 // referenceAnnotations records the human readable reference (e.g. the tag) and version of a resolved dependency for

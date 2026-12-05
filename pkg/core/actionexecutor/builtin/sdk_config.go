@@ -6,6 +6,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strings"
 
 	"github.com/cidverse/cid/pkg/core/actionsdk"
 	"github.com/cidverse/cid/pkg/core/deployment"
@@ -50,6 +51,7 @@ func (sdk ActionSDK) ProjectExecutionContextV1() (*actionsdk.ProjectExecutionCon
 		Config:     cfg,
 		Env:        sdk.ActionEnv,
 		Modules:    modules,
+		InputTools: sdk.inputTools(),
 	}
 
 	return &response, nil
@@ -67,6 +69,7 @@ func (sdk ActionSDK) ModuleExecutionContextV1() (*actionsdk.ModuleExecutionConte
 		Env:        sdk.ActionEnv,
 		Module:     convertProjectModule(sdk.CurrentModule),
 		Deployment: nil,
+		InputTools: sdk.inputTools(),
 	}
 
 	if sdk.CurrentModule.DeploymentSpec != "" {
@@ -252,4 +255,48 @@ func convertProjectModule(module *analyzerapi.ProjectModule) *actionsdk.ProjectM
 		Files:                 files,
 		Submodules:            submodules,
 	}
+}
+
+// inputTools returns the tools that ran in the steps this step consumes the output of and, transitively, the steps those
+// consumed (state.InputAuditLogs), in step and execution order. Builtin actions have no container reference: they are
+// part of cid.
+func (sdk ActionSDK) inputTools() []actionsdk.ExecutedTool {
+	if sdk.State == nil {
+		return nil
+	}
+
+	var tools []actionsdk.ExecutedTool
+	for _, entry := range sdk.State.InputAuditLogs(sdk.Step.UsesOutputOf, sdk.Step.Slug) {
+		slug := entry.Step
+		for _, event := range entry.Events {
+			tool := actionsdk.ExecutedTool{
+				Step:      slug,
+				Type:      event.Type,
+				Version:   event.Payload["version"],
+				URI:       event.Payload["uri"],
+				Reference: event.Payload["reference"],
+				Digest:    event.Payload["digest"],
+			}
+			switch event.Type {
+			case "action":
+				if strings.TrimPrefix(tool.URI, "oci://") == "" {
+					continue
+				}
+				// `<repository>/<name>@<version>`
+				tool.Name = event.Payload["action"]
+				if i := strings.LastIndex(tool.Name, "@"); i > 0 {
+					tool.Name, tool.Version = tool.Name[:i], tool.Name[i+1:]
+				}
+			case "command":
+				tool.Name = event.Payload["binary"]
+			default:
+				continue
+			}
+			if tool.Name == "" {
+				continue
+			}
+			tools = append(tools, tool)
+		}
+	}
+	return tools
 }
