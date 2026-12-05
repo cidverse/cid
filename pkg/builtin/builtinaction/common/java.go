@@ -18,17 +18,17 @@ import (
 const (
 	// BinaryFormatJar is the artifact format of executable jars, stored as Type `binary`.
 	BinaryFormatJar = "jar"
-	// ArtifactTypeMavenBundle is the artifact type of Maven Central Portal bundles (a zip of the publication in maven
-	// repository layout, e.g. `com/example/lib/1.0.0/lib-1.0.0.jar`).
+	// ArtifactTypeMavenBundle is the artifact type of maven bundles (a zip of the publication in maven repository
+	// layout, e.g. `com/example/lib/1.0.0/lib-1.0.0.jar`), as uploaded to the Maven Central Portal or other repositories.
 	ArtifactTypeMavenBundle = "maven-bundle"
-	// ArtifactFormatCentralPortal is the artifact format of Maven Central Portal bundles.
-	ArtifactFormatCentralPortal = "central-portal"
+	// ArtifactFormatZip is the artifact format of maven bundles.
+	ArtifactFormatZip = "zip"
 )
 
 // JavaArtifactOutputArtifacts are the artifact types declared by java build actions for discovered jars / bundles.
 var JavaArtifactOutputArtifacts = []actionsdk.ActionArtifactType{
 	{Type: "binary"},
-	{Type: ArtifactTypeMavenBundle, Format: ArtifactFormatCentralPortal},
+	{Type: ArtifactTypeMavenBundle, Format: ArtifactFormatZip},
 }
 
 // JavaArtifactDiscovery describes where a java build system writes jars and Maven Central Portal bundles.
@@ -141,7 +141,9 @@ func MavenBundleEntries(content []byte) ([]MavenBundleEntry, error) {
 }
 
 // IsMavenBundle reports whether content is a Maven Central Portal bundle: a zip with at least one pom in maven
-// repository layout (`<group path>/<artifactId>/<version>/<artifactId>-<version>.pom`).
+// repository layout (`<group path>/<artifactId>/<version>/<artifactId>-<version>.pom`). Snapshots published to a
+// repository use unique (timestamped) file names, `<artifactId>-<base version>-<yyyyMMdd.HHmmss>-<build>.pom` in the
+// `<base version>-SNAPSHOT` directory, so for those only `<artifactId>-<base version>-` is matched.
 func IsMavenBundle(content []byte) bool {
 	reader, err := zip.NewReader(bytes.NewReader(content), int64(len(content)))
 	if err != nil {
@@ -153,7 +155,11 @@ func IsMavenBundle(content []byte) bool {
 			continue
 		}
 		artifactID, version, file := segments[len(segments)-3], segments[len(segments)-2], segments[len(segments)-1]
-		if strings.HasPrefix(file, artifactID+"-"+version) {
+		prefix := artifactID + "-" + version
+		if base, ok := strings.CutSuffix(version, "-SNAPSHOT"); ok {
+			prefix = artifactID + "-" + base + "-"
+		}
+		if strings.HasPrefix(file, prefix) {
 			return true
 		}
 	}
@@ -217,7 +223,7 @@ func DiscoverJavaArtifacts(sdk actionsdk.SDKClient, module *actionsdk.ProjectMod
 					_ = sdk.LogV1(actionsdk.LogV1Request{Level: "warn", Message: "file at bundle location is not a maven central bundle, skipping", Context: map[string]interface{}{"file": file}})
 					continue
 				}
-				if err = store(file, ArtifactTypeMavenBundle, ArtifactFormatCentralPortal); err != nil {
+				if err = store(file, ArtifactTypeMavenBundle, ArtifactFormatZip); err != nil {
 					return err
 				}
 			}

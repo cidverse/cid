@@ -117,7 +117,7 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 				},
 				{
 					Type:   common.ArtifactTypeMavenBundle,
-					Format: common.ArtifactFormatCentralPortal,
+					Format: common.ArtifactFormatZip,
 				},
 				// the per-binary provenance is stored by the build step next to its binary and arrives with the binary input
 			},

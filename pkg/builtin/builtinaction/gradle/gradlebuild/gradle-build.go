@@ -23,10 +23,13 @@ type Config struct {
 
 func (a Action) Metadata() actionsdk.ActionMetadata {
 	return actionsdk.ActionMetadata{
-		Name:        "gradle-build",
-		Description: `Builds the java module using the configured build system.`,
-		Category:    "build",
-		Scope:       actionsdk.ActionScopeModule,
+		Name: "gradle-build",
+		Description: `Builds the java module using the configured build system.
+
+        Runs the gradle "dist" task: everything a release ships (compile, archives, sboms, publication bundles), without tests or publishing.
+        Projects define a dist task to control what gets built, otherwise cid registers one that depends on assemble.`,
+		Category: "build",
+		Scope:    actionsdk.ActionScopeModule,
 		Rules: []actionsdk.ActionRule{
 			{
 				Type:       "cel",
@@ -103,9 +106,16 @@ func (a Action) Execute() (err error) {
 		return fmt.Errorf("gradle wrapper jar not found at %s", gradleWrapperJar)
 	}
 
+	// run the dist task, the init script registers it (depends on assemble) if the project doesn't define it
+	initScript := actionsdk.JoinPath(d.Config.TempDir, "cid-dist.init.gradle")
+	if err = a.Sdk.FileWriteV1(initScript, []byte(distInitScript)); err != nil {
+		return fmt.Errorf("failed to write dist init script: %w", err)
+	}
+
 	buildArgs := []string{
 		fmt.Sprintf(`-Pversion=%q`, cfg.MavenVersion),
-		`assemble`,
+		distTask,
+		fmt.Sprintf(`--init-script %q`, initScript),
 		`--no-daemon`,
 		`--warning-mode=all`,
 		`--console=plain`,

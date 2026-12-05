@@ -65,6 +65,9 @@ func TestIsReleaseJarName(t *testing.T) {
 
 func TestIsMavenBundle(t *testing.T) {
 	assert.True(t, IsMavenBundle(testZip(t, [2]string{"com/example/lib/1.0.0/lib-1.0.0.pom", "<project/>"})))
+	assert.True(t, IsMavenBundle(testZip(t, [2]string{"com/example/lib/1.0.0-SNAPSHOT/lib-1.0.0-SNAPSHOT.pom", "<project/>"})), "snapshot, non-unique")
+	assert.True(t, IsMavenBundle(testZip(t, [2]string{"com/example/lib/main-51d672c-SNAPSHOT/lib-main-51d672c-20261205.101500-1.pom", "<project/>"})), "snapshot, timestamped")
+	assert.False(t, IsMavenBundle(testZip(t, [2]string{"com/example/lib/1.0.0-SNAPSHOT/other-1.0.0-20261205.101500-1.pom", "<project/>"})), "snapshot, other artifact")
 	assert.False(t, IsMavenBundle(testZip(t, [2]string{"lib-1.0.0.pom", "<project/>"})), "not in repository layout")
 	assert.False(t, IsMavenBundle(testZip(t, [2]string{"com/example/lib/1.0.0/other.pom", "<project/>"})), "pom name does not match artifact / version")
 	assert.False(t, IsMavenBundle(testZip(t, [2]string{"com/example/lib/1.0.0/lib-1.0.0.jar", "jar"})), "no pom")
@@ -133,7 +136,7 @@ func TestDiscoverJavaArtifacts(t *testing.T) {
 	sdk.On("FileExistsV1", "/my-project/app/build/distributions").Return(false)
 
 	sdk.On("ArtifactUploadV1", actionsdk.ArtifactUploadRequest{File: "/my-project/app/build/libs/app-1.0.0.jar", Module: "my-module", Type: "binary", Format: BinaryFormatJar}).Return("", "", nil).Once()
-	sdk.On("ArtifactUploadV1", actionsdk.ArtifactUploadRequest{File: "/my-project/build/distributions/lib-1.0.0.bundle.zip", Module: "my-module", Type: ArtifactTypeMavenBundle, Format: ArtifactFormatCentralPortal}).Return("", "", nil).Once()
+	sdk.On("ArtifactUploadV1", actionsdk.ArtifactUploadRequest{File: "/my-project/build/distributions/lib-1.0.0.bundle.zip", Module: "my-module", Type: ArtifactTypeMavenBundle, Format: ArtifactFormatZip}).Return("", "", nil).Once()
 
 	require.NoError(t, DiscoverJavaArtifacts(sdk, module, discovery))
 	sdk.AssertNumberOfCalls(t, "ArtifactUploadV1", 2)

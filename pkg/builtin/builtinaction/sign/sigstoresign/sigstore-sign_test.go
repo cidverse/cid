@@ -139,7 +139,7 @@ func TestSigstoreSignMavenBundle(t *testing.T) {
 	sdk := common.TestSetup(t)
 	sdk.On("ProjectExecutionContextV1").Return(data, nil)
 	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.SigstoreSubjectQuery}).Return([]*actionsdk.Artifact{
-		{ArtifactID: "lib|maven-bundle|lib-1.0.0.bundle.zip", Module: "lib", Name: "lib-1.0.0.bundle.zip", Type: common.ArtifactTypeMavenBundle, Format: common.ArtifactFormatCentralPortal, StepSlug: "gradle-build-lib"},
+		{ArtifactID: "lib|maven-bundle|lib-1.0.0.bundle.zip", Module: "lib", Name: "lib-1.0.0.bundle.zip", Type: common.ArtifactTypeMavenBundle, Format: common.ArtifactFormatZip, StepSlug: "gradle-build-lib"},
 	}, nil)
 	sdk.On("ArtifactDownloadByteArrayV1", actionsdk.ArtifactDownloadByteArrayRequest{ID: "lib|maven-bundle|lib-1.0.0.bundle.zip"}).Return(&actionsdk.ArtifactDownloadByteArrayResult{Bytes: bundle}, nil)
 

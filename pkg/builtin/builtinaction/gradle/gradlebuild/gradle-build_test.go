@@ -18,8 +18,9 @@ func TestGradleBuild(t *testing.T) {
 	}, false), nil)
 	sdk.On("FileExistsV1", "/my-project/gradlew").Return(true)
 	sdk.On("FileExistsV1", "/my-project/gradle/wrapper/gradle-wrapper.jar").Return(true)
+	sdk.On("FileWriteV1", "/my-project/.tmp/cid-dist.init.gradle", []byte(distInitScript)).Return(nil)
 	sdk.On("ExecuteCommandV1", actionsdk.ExecuteCommandV1Request{
-		Command: `java -Dorg.gradle.appname="gradlew" -classpath "/my-project/gradle/wrapper/gradle-wrapper.jar" org.gradle.wrapper.GradleWrapperMain -Pversion="1.0.0" assemble --no-daemon --warning-mode=all --console=plain --stacktrace`,
+		Command: `java -Dorg.gradle.appname="gradlew" -classpath "/my-project/gradle/wrapper/gradle-wrapper.jar" org.gradle.wrapper.GradleWrapperMain -Pversion="1.0.0" dist --init-script "/my-project/.tmp/cid-dist.init.gradle" --no-daemon --warning-mode=all --console=plain --stacktrace`,
 		WorkDir: "/my-project",
 	}).Return(&actionsdk.ExecuteCommandV1Response{Code: 0}, nil)
 
