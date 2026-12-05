@@ -109,3 +109,15 @@ func TestReleaseAssets(t *testing.T) {
 	assert.Equal(t, []*actionsdk.Artifact{binary, attestation}, ReleaseAssets(input))
 	assert.Len(t, input, 3, "input is not modified")
 }
+
+func TestReleaseFileNamesMavenBundles(t *testing.T) {
+	a := &actionsdk.Artifact{ArtifactID: "a|maven-bundle|central-bundle.zip", Module: "a", Name: "central-bundle.zip", Type: ArtifactTypeMavenBundle}
+	b := &actionsdk.Artifact{ArtifactID: "b|maven-bundle|central-bundle.zip", Module: "b", Name: "central-bundle.zip", Type: ArtifactTypeMavenBundle}
+	lib := &actionsdk.Artifact{ArtifactID: "lib|maven-bundle|lib-1.0.0.bundle.zip", Module: "lib", Name: "lib-1.0.0.bundle.zip", Type: ArtifactTypeMavenBundle}
+
+	assert.Equal(t, map[string]string{
+		a.ArtifactID:   "a_central-bundle.zip",
+		b.ArtifactID:   "b_central-bundle.zip",
+		lib.ArtifactID: "lib-1.0.0.bundle.zip",
+	}, ReleaseFileNames([]*actionsdk.Artifact{a, b, lib}))
+}

@@ -35,6 +35,10 @@ const ReleaseArtifactQuery = `(artifact_type == "binary" || artifact_type == "si
 // SignableArtifactQuery selects the artifacts to sign: binaries, their provenance statements and SBOMs.
 const SignableArtifactQuery = `(artifact_type == "binary" || artifact_type == "sbom" || (artifact_type == "attestation" && format == "provenance"))`
 
+// SigstoreSubjectQuery selects the artifacts covered by the sigstore release attestation: the signable artifacts plus
+// Maven Central Portal bundles (the zip and every file in it).
+const SigstoreSubjectQuery = `(` + SignableArtifactQuery + ` || artifact_type == "` + ArtifactTypeMavenBundle + `")`
+
 // IsReleaseAttestation reports whether the artifact is the signed release attestation (ReleaseAttestationFileName).
 func IsReleaseAttestation(artifact *actionsdk.Artifact) bool {
 	return artifact.Type == "signature" && artifact.Format == "sigstore" && artifact.Name == ReleaseAttestationFileName
@@ -95,19 +99,24 @@ func IsProvenance(artifact *actionsdk.Artifact) bool {
 //
 // Binaries are named by ReleaseAssetNames, provenance statements follow the binary they describe
 // (`<binary asset name>.provenance.json`), so a module prefix applied to the binary is applied to its provenance too.
-// SBOMs get the same collision handling as binaries (`<module>_<name>` when several modules store the same name, e.g.
-// `maven-target-bom.cdx.json`), callers must pass every SBOM so all actions derive the same names.
+// SBOMs and Maven Central Portal bundles get the same collision handling as binaries (`<module>_<name>` when several
+// modules store the same name, e.g. `maven-target-bom.cdx.json` / `central-bundle.zip`), callers must pass every artifact
+// of those types so all actions derive the same names.
 // Everything else (signatures, checksums) is already named after the asset and keeps its name.
 func ReleaseFileNames(artifacts []*actionsdk.Artifact) map[string]string {
 	binaries := BinaryArtifacts(artifacts)
 	binaryNames := ReleaseAssetNames(binaries)
-	var sboms []*actionsdk.Artifact
+	var sboms, bundles []*actionsdk.Artifact
 	for _, a := range artifacts {
-		if a.Type == SBOMArtifactType {
+		switch a.Type {
+		case SBOMArtifactType:
 			sboms = append(sboms, a)
+		case ArtifactTypeMavenBundle:
+			bundles = append(bundles, a)
 		}
 	}
 	sbomNames := ReleaseAssetNames(sboms)
+	bundleNames := ReleaseAssetNames(bundles)
 	binaryByModuleAndName := make(map[string]*actionsdk.Artifact, len(binaries))
 	for _, b := range binaries {
 		binaryByModuleAndName[b.Module+"|"+b.Name] = b
@@ -120,6 +129,8 @@ func ReleaseFileNames(artifacts []*actionsdk.Artifact) map[string]string {
 			names[a.ArtifactID] = binaryNames[a.ArtifactID]
 		case a.Type == SBOMArtifactType:
 			names[a.ArtifactID] = sbomNames[a.ArtifactID]
+		case a.Type == ArtifactTypeMavenBundle:
+			names[a.ArtifactID] = bundleNames[a.ArtifactID]
 		case IsProvenance(a):
 			names[a.ArtifactID] = a.Name
 			if b, ok := binaryByModuleAndName[a.Module+"|"+strings.TrimSuffix(a.Name, provenance.FileExtension)]; ok {

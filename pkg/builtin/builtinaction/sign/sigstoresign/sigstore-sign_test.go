@@ -1,6 +1,8 @@
 package sigstoresign
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -39,7 +41,7 @@ func TestSigstoreSign(t *testing.T) {
 
 	sdk := common.TestSetup(t)
 	sdk.On("ProjectExecutionContextV1").Return(data, nil)
-	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.SignableArtifactQuery}).Return([]*actionsdk.Artifact{
+	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.SigstoreSubjectQuery}).Return([]*actionsdk.Artifact{
 		{ArtifactID: "cli|binary|linux_amd64", Module: "cli", Name: "linux_amd64", Type: "binary", StepSlug: "go-build-cli", SHA256: cliSHA},
 		{ArtifactID: "server|binary|linux_amd64", Module: "server", Name: "linux_amd64", Type: "binary", StepSlug: "go-build-server"}, // no recorded digest, hashed after download
 		{ArtifactID: "cli|sbom|cli.cdx.json", Module: "cli", Name: "cli.cdx.json", Type: "sbom", Format: "cyclonedx-json", StepSlug: "syft-sbom", SHA256: "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},
@@ -110,10 +112,77 @@ func TestSigstoreSign(t *testing.T) {
 	assert.Equal(t, "git+https://github.com/cidverse/normalizeci.git@refs/tags/v1.2.0", signed.Signed.Predicate.BuildDefinition.ExternalParameters["source"])
 }
 
+func TestSigstoreSignMavenBundle(t *testing.T) {
+	data := common.TestProjectData()
+	data.Config.TempDir = t.TempDir()
+
+	var buf bytes.Buffer
+	w := zip.NewWriter(&buf)
+	for name, content := range map[string]string{
+		"com/example/lib/1.0.0/lib-1.0.0.pom":     "pom",
+		"com/example/lib/1.0.0/lib-1.0.0.jar":     "jar",
+		"com/example/lib/1.0.0/lib-1.0.0.jar.asc": "signature, no subject",
+	} {
+		fw, err := w.Create(name)
+		require.NoError(t, err)
+		_, err = fw.Write([]byte(content))
+		require.NoError(t, err)
+	}
+	require.NoError(t, w.Close())
+	bundle := buf.Bytes()
+	bundleDigest := sha256.Sum256(bundle)
+	digest := func(content string) string {
+		sum := sha256.Sum256([]byte(content))
+		return hex.EncodeToString(sum[:])
+	}
+
+	sdk := common.TestSetup(t)
+	sdk.On("ProjectExecutionContextV1").Return(data, nil)
+	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.SigstoreSubjectQuery}).Return([]*actionsdk.Artifact{
+		{ArtifactID: "lib|maven-bundle|lib-1.0.0.bundle.zip", Module: "lib", Name: "lib-1.0.0.bundle.zip", Type: common.ArtifactTypeMavenBundle, Format: common.ArtifactFormatCentralPortal, StepSlug: "gradle-build-lib"},
+	}, nil)
+	sdk.On("ArtifactDownloadByteArrayV1", actionsdk.ArtifactDownloadByteArrayRequest{ID: "lib|maven-bundle|lib-1.0.0.bundle.zip"}).Return(&actionsdk.ArtifactDownloadByteArrayResult{Bytes: bundle}, nil)
+
+	var upload actionsdk.ArtifactUploadRequest
+	sdk.On("ArtifactUploadV1", mock.Anything).Run(func(args mock.Arguments) {
+		upload = args.Get(0).(actionsdk.ArtifactUploadRequest)
+	}).Return("", "hash", nil).Once()
+
+	action := Action{
+		Sdk:       sdk,
+		idToken:   func(_ context.Context, _ map[string]string) (string, error) { return "id-token", nil },
+		newSigner: func(_ string, _ string) (statementSigner, error) { return fakeSigner{}, nil },
+	}
+	require.NoError(t, action.Execute())
+
+	var signed struct {
+		Signed struct {
+			Subject []struct {
+				Name        string                 `json:"name"`
+				Digest      map[string]string      `json:"digest"`
+				Annotations map[string]interface{} `json:"annotations"`
+			} `json:"subject"`
+		} `json:"signed"`
+	}
+	require.NoError(t, json.Unmarshal(upload.ContentBytes, &signed))
+	subjects := map[string]string{}
+	for _, subject := range signed.Signed.Subject {
+		subjects[subject.Name] = subject.Digest["sha256"]
+		if subject.Name != "lib-1.0.0.bundle.zip" {
+			assert.Equal(t, "lib-1.0.0.bundle.zip", subject.Annotations["bundle"], subject.Name)
+		}
+	}
+	assert.Equal(t, map[string]string{
+		"lib-1.0.0.bundle.zip":                hex.EncodeToString(bundleDigest[:]),
+		"com/example/lib/1.0.0/lib-1.0.0.jar": digest("jar"),
+		"com/example/lib/1.0.0/lib-1.0.0.pom": digest("pom"),
+	}, subjects, "the bundle and every file in it, signatures are no subjects")
+}
+
 func TestSigstoreSignWithoutArtifacts(t *testing.T) {
 	sdk := common.TestSetup(t)
 	sdk.On("ProjectExecutionContextV1").Return(common.TestProjectData(), nil)
-	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.SignableArtifactQuery}).Return([]*actionsdk.Artifact{}, nil)
+	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.SigstoreSubjectQuery}).Return([]*actionsdk.Artifact{}, nil)
 
 	action := Action{Sdk: sdk}
 	require.NoError(t, action.Execute())
