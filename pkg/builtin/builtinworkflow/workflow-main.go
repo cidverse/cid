@@ -47,10 +47,11 @@ import (
 )
 
 // releaseBinariesExpression selects release workflows of projects with binary producing build systems (go-build /
-// cargo-build), used for the actions that checksum and sign release binaries.
-const releaseBinariesExpression = `CID_WORKFLOW_TYPE == "release" && ("gomod" in PROJECT_BUILD_SYSTEMS || "cargo" in PROJECT_BUILD_SYSTEMS)`
+// cargo-build, gradle-build / maven-build for executable jars), used for the actions that checksum release binaries.
+// Library-only java projects get a checksum step that finds no binary and skips.
+const releaseBinariesExpression = `CID_WORKFLOW_TYPE == "release" && PROJECT_BUILD_SYSTEMS.exists(b, b in ["gomod", "cargo", "gradle", "maven"])`
 
-// releaseSignExpression selects release workflows of projects with binaries (gomod / cargo) or SBOMs (every syft-sbom
+// releaseSignExpression selects release workflows of projects with binaries (gomod / cargo / gradle / maven) or SBOMs (every syft-sbom
 // build system, which includes gomod / cargo), used for the signing actions so no SBOM is released unsigned.
 var releaseSignExpression = `CID_WORKFLOW_TYPE == "release" && PROJECT_BUILD_SYSTEMS.exists(b, b in ` + syftsbom.BuildSystemsCELList() + `)`
 

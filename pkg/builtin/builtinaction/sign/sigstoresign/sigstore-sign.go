@@ -2,6 +2,8 @@ package sigstoresign
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"net/http"
 	"slices"
@@ -35,7 +37,7 @@ type Action struct {
 func (a Action) Metadata() actionsdk.ActionMetadata {
 	return actionsdk.ActionMetadata{
 		Name:        "sigstore-sign",
-		Description: "Generates one SLSA provenance statement covering every release binary and SBOM, signs it keyless with Sigstore using the CI job's OIDC identity (GitHub Actions / GitLab CI) and stores the bundle as " + common.ReleaseAttestationFileName + ". On github.com the bundle is also stored as GitHub artifact attestation.",
+		Description: "Generates one SLSA provenance statement covering every release binary, SBOM and Maven Central Portal bundle (the zip and every file in it, named by its repository path), signs it keyless with Sigstore using the CI job's OIDC identity (GitHub Actions / GitLab CI) and stores the bundle as " + common.ReleaseAttestationFileName + ". On github.com the bundle is also stored as GitHub artifact attestation.",
 		Category:    "publish",
 		Scope:       actionsdk.ActionScopeProject,
 		Rules: []actionsdk.ActionRule{
@@ -113,6 +115,10 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 					Type:   common.SBOMArtifactType,
 					Format: common.SBOMFormatSPDX,
 				},
+				{
+					Type:   common.ArtifactTypeMavenBundle,
+					Format: common.ArtifactFormatCentralPortal,
+				},
 				// the per-binary provenance is stored by the build step next to its binary and arrives with the binary input
 			},
 		},
@@ -134,7 +140,7 @@ func (a Action) Execute() (err error) {
 		return err
 	}
 
-	artifacts, err := a.Sdk.ArtifactListV1(actionsdk.ArtifactListRequest{Query: common.SignableArtifactQuery})
+	artifacts, err := a.Sdk.ArtifactListV1(actionsdk.ArtifactListRequest{Query: common.SigstoreSubjectQuery})
 	if err != nil {
 		return err
 	}
@@ -147,14 +153,24 @@ func (a Action) Execute() (err error) {
 		}
 	}
 	if len(subjects) == 0 {
-		_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "no binary or sbom artifacts found, skipping sigstore signing"})
+		_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "no binary, sbom or maven bundle artifacts found, skipping sigstore signing"})
 		return nil
 	}
 
-	// release statement: every binary and sbom under its release asset name, with the build steps' provenance merged in
+	// release statement: every binary, sbom and bundle under its release asset name, the files of a maven bundle under
+	// their repository path, with the build steps' provenance merged in
 	assetNames := common.ReleaseFileNames(subjects)
 	releaseSubjects := make([]provenance.ReleaseSubject, 0, len(subjects))
 	for _, artifact := range subjects {
+		if artifact.Type == common.ArtifactTypeMavenBundle {
+			bundleSubjects, bundleErr := a.mavenBundleSubjects(artifact, assetNames[artifact.ArtifactID])
+			if bundleErr != nil {
+				return bundleErr
+			}
+			releaseSubjects = append(releaseSubjects, bundleSubjects...)
+			continue
+		}
+
 		digest, digestErr := a.artifactSHA256(d, artifact, assetNames[artifact.ArtifactID])
 		if digestErr != nil {
 			return digestErr
@@ -252,6 +268,44 @@ func (a Action) artifactSHA256(d *actionsdk.ProjectExecutionContextV1Response, a
 		return "", fmt.Errorf("failed to hash artifact %s: %w", artifact.ArtifactID, err)
 	}
 	return digest, nil
+}
+
+// mavenBundleSubjects returns the subjects of a Maven Central Portal bundle: the zip itself and every file in it, named
+// by its maven repository path (e.g. `com/example/lib/1.0.0/lib-1.0.0.jar`), so a file downloaded from a maven
+// repository verifies against the release attestation by digest.
+func (a Action) mavenBundleSubjects(artifact *actionsdk.Artifact, assetName string) ([]provenance.ReleaseSubject, error) {
+	content, err := a.Sdk.ArtifactDownloadByteArrayV1(actionsdk.ArtifactDownloadByteArrayRequest{ID: artifact.ArtifactID})
+	if err != nil {
+		return nil, fmt.Errorf("failed to retrieve maven bundle %s: %w", artifact.ArtifactID, err)
+	}
+	entries, err := common.MavenBundleEntries(content.Bytes)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read maven bundle %s: %w", artifact.ArtifactID, err)
+	}
+
+	digest := artifact.SHA256
+	if digest == "" {
+		sum := sha256.Sum256(content.Bytes)
+		digest = hex.EncodeToString(sum[:])
+	}
+	subjects := []provenance.ReleaseSubject{{
+		Name:   assetName,
+		SHA256: digest,
+		Module: artifact.Module,
+		Step:   artifact.StepSlug,
+		Type:   artifact.Type,
+		Format: artifact.Format,
+	}}
+	for _, entry := range entries {
+		subjects = append(subjects, provenance.ReleaseSubject{
+			Name:   entry.Path,
+			SHA256: entry.SHA256,
+			Module: artifact.Module,
+			Step:   artifact.StepSlug,
+			Bundle: assetName,
+		})
+	}
+	return subjects, nil
 }
 
 // logTransparencyLogEntries logs the Rekor entries of the bundle, with a search.sigstore.dev link where available.

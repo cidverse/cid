@@ -49,9 +49,12 @@ func TestChecksumOnlyRunsForBinaryBuildSystems(t *testing.T) {
 	assert.True(t, matches("release", []*analyzerapi.ProjectModule{{BuildSystem: "gomod"}}))
 	assert.True(t, matches("release", []*analyzerapi.ProjectModule{{BuildSystem: "cargo"}}))
 	assert.True(t, matches("release", []*analyzerapi.ProjectModule{{BuildSystem: "maven"}, {BuildSystem: "gomod"}}))
+	// executable jars
+	assert.True(t, matches("release", []*analyzerapi.ProjectModule{{BuildSystem: "maven"}}))
+	assert.True(t, matches("release", []*analyzerapi.ProjectModule{{BuildSystem: "gradle"}}))
 	// nothing to checksum without a binary producing module
 	assert.False(t, matches("release", nil))
-	assert.False(t, matches("release", []*analyzerapi.ProjectModule{{BuildSystem: "maven"}}))
+	assert.False(t, matches("release", []*analyzerapi.ProjectModule{{BuildSystem: "npm"}}))
 	// release workflows only
 	assert.False(t, matches("main", []*analyzerapi.ProjectModule{{BuildSystem: "gomod"}}))
 }

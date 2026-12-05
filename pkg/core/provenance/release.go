@@ -25,6 +25,9 @@ type ReleaseSubject struct {
 	// Type and Format are the artifact type / format of the file (e.g. `binary`, `sbom` / `cyclonedx-json`).
 	Type   string
 	Format string
+	// Bundle is the release name of the archive the file was taken from (e.g. the files of a Maven Central Portal
+	// bundle, named by their repository path), empty for files stored as artifacts themselves.
+	Bundle string
 }
 
 // GenerateReleaseStatement generates a single in-toto v1 statement with a SLSA v1 provenance predicate that covers every
@@ -152,6 +155,7 @@ func releaseSubjectAnnotations(subject ReleaseSubject) *structpb.Struct {
 	putIfNotEmpty(annotations, "step", subject.Step)
 	putIfNotEmpty(annotations, "type", subject.Type)
 	putIfNotEmpty(annotations, "format", subject.Format)
+	putIfNotEmpty(annotations, "bundle", subject.Bundle)
 	if len(annotations) == 0 {
 		return nil
 	}

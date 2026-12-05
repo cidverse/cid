@@ -123,7 +123,7 @@ func TestSigstoreSignGitHubAttestation(t *testing.T) {
 
 		sdk := common.TestSetup(t)
 		sdk.On("ProjectExecutionContextV1").Return(data, nil)
-		sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.SignableArtifactQuery}).Return([]*actionsdk.Artifact{
+		sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.SigstoreSubjectQuery}).Return([]*actionsdk.Artifact{
 			{ArtifactID: "root|binary|linux_amd64", Module: "root", Name: "linux_amd64", Type: "binary", SHA256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
 		}, nil)
 		var stored []byte
