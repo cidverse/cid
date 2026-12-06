@@ -1,6 +1,7 @@
 package common
 
 import (
+	"net/url"
 	"strings"
 
 	"github.com/cidverse/cid/pkg/core/actionsdk"
@@ -57,8 +58,21 @@ func SigstoreKeylessSupported(env map[string]string) bool {
 	if env[SigstoreSignEnv] == "false" {
 		return false
 	}
-	remote := env["NCI_REPOSITORY_REMOTE"]
-	return strings.HasPrefix(remote, "https://github.com/") || strings.HasPrefix(remote, "https://gitlab.com/")
+	host := remoteHost(env["NCI_REPOSITORY_REMOTE"])
+	return host == "github.com" || host == "gitlab.com"
+}
+
+// remoteHost returns the host of a git remote: GitLab CI jobs use a remote with credentials
+// (`https://gitlab-ci-token:<token>@gitlab.com/...`), scp-like ssh remotes are `git@github.com:org/repo.git`.
+func remoteHost(remote string) string {
+	if u, err := url.Parse(remote); err == nil && u.Host != "" {
+		return strings.ToLower(u.Hostname())
+	}
+	if _, rest, ok := strings.Cut(remote, "@"); ok {
+		host, _, _ := strings.Cut(rest, ":")
+		return strings.ToLower(host)
+	}
+	return ""
 }
 
 // SigstoreJavaEnv returns the environment sigstore-java needs to find the job's OIDC identity. GitLab's job ID token is

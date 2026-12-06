@@ -11,6 +11,9 @@ import (
 	"github.com/stretchr/testify/mock"
 )
 
+// bundleQuery lists the maven bundles of the test module, releases without a bundle are published with gradle
+var bundleQuery = actionsdk.ArtifactListRequest{Query: `artifact_type == "maven-bundle" && module == "my-module"`}
+
 func TestGradlePublish(t *testing.T) {
 	sdk := common.TestSetup(t)
 	sdk.On("ModuleExecutionContextV1").Return(gradlecommon.GradleTestData(map[string]string{
@@ -21,6 +24,7 @@ func TestGradlePublish(t *testing.T) {
 	}, false), nil)
 	sdk.On("FileExistsV1", "/my-project/gradlew").Return(true)
 	sdk.On("FileExistsV1", "/my-project/gradle/wrapper/gradle-wrapper.jar").Return(true)
+	sdk.On("ArtifactListV1", bundleQuery).Return([]*actionsdk.Artifact{}, nil)
 	sdk.On("ExecuteCommandV1", actionsdk.ExecuteCommandV1Request{
 		Command: `java -Dorg.gradle.appname="gradlew" -classpath "/my-project/gradle/wrapper/gradle-wrapper.jar" org.gradle.wrapper.GradleWrapperMain -Pversion="1.0.0" publish --no-daemon --warning-mode=all --console=plain --stacktrace`,
 		WorkDir: "/my-project",
@@ -48,6 +52,7 @@ func TestGradlePublishReleaseRepository(t *testing.T) {
 	}, false), nil)
 	sdk.On("FileExistsV1", "/my-project/gradlew").Return(true)
 	sdk.On("FileExistsV1", "/my-project/gradle/wrapper/gradle-wrapper.jar").Return(true)
+	sdk.On("ArtifactListV1", bundleQuery).Return([]*actionsdk.Artifact{}, nil)
 	sdk.On("ExecuteCommandV1", actionsdk.ExecuteCommandV1Request{
 		Command: `java -Dorg.gradle.appname="gradlew" -classpath "/my-project/gradle/wrapper/gradle-wrapper.jar" org.gradle.wrapper.GradleWrapperMain -Pversion="1.0.0" publish --no-daemon --warning-mode=all --console=plain --stacktrace`,
 		WorkDir: "/my-project",
@@ -121,6 +126,7 @@ func TestGradlePublishWithHeaderAuth(t *testing.T) {
 	}, false), nil)
 	sdk.On("FileExistsV1", "/my-project/gradlew").Return(true)
 	sdk.On("FileExistsV1", "/my-project/gradle/wrapper/gradle-wrapper.jar").Return(true)
+	sdk.On("ArtifactListV1", bundleQuery).Return([]*actionsdk.Artifact{}, nil)
 	sdk.On("ExecuteCommandV1", actionsdk.ExecuteCommandV1Request{
 		Command: `java -Dorg.gradle.appname="gradlew" -classpath "/my-project/gradle/wrapper/gradle-wrapper.jar" org.gradle.wrapper.GradleWrapperMain -Pversion="1.0.0" publish --no-daemon --warning-mode=all --console=plain --stacktrace`,
 		WorkDir: "/my-project",
@@ -149,6 +155,7 @@ func TestGradlePublishSigstoreGitHub(t *testing.T) {
 	}, false), nil)
 	sdk.On("FileExistsV1", "/my-project/gradlew").Return(true)
 	sdk.On("FileExistsV1", "/my-project/gradle/wrapper/gradle-wrapper.jar").Return(true)
+	sdk.On("ArtifactListV1", bundleQuery).Return([]*actionsdk.Artifact{}, nil)
 	sdk.On("FileWriteV1", "/my-project/.tmp/cid-sigstore.init.gradle", []byte(sigstoreInitScript)).Return(nil)
 	sdk.On("ExecuteCommandV1", actionsdk.ExecuteCommandV1Request{
 		Command: `java -Dorg.gradle.appname="gradlew" -classpath "/my-project/gradle/wrapper/gradle-wrapper.jar" org.gradle.wrapper.GradleWrapperMain -Pversion="1.0.0" publish --no-daemon --warning-mode=all --console=plain --stacktrace --init-script "/my-project/.tmp/cid-sigstore.init.gradle"`,

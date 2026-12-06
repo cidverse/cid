@@ -18,6 +18,11 @@ func TestSigstoreSignRelease(t *testing.T) {
 	assert.False(t, SigstoreSignRelease(map[string]string{"NCI_COMMIT_REF_TYPE": "tag", "NCI_REPOSITORY_REMOTE": "https://gitlab.example.com/a/b.git"}))
 	// opt-out
 	assert.False(t, SigstoreSignRelease(map[string]string{"NCI_COMMIT_REF_TYPE": "tag", "NCI_REPOSITORY_REMOTE": gitlab, "CID_SIGSTORE_SIGN": "false"}))
+	// GitLab CI jobs use a remote with credentials
+	assert.True(t, SigstoreSignRelease(map[string]string{"NCI_COMMIT_REF_TYPE": "tag", "NCI_REPOSITORY_REMOTE": "https://gitlab-ci-token:secret@gitlab.com/cidverse/test-library-java-gradle.git"}))
+	assert.True(t, SigstoreSignRelease(map[string]string{"NCI_COMMIT_REF_TYPE": "tag", "NCI_REPOSITORY_REMOTE": "git@github.com:cidverse/cid.git"}))
+	assert.False(t, SigstoreSignRelease(map[string]string{"NCI_COMMIT_REF_TYPE": "tag", "NCI_REPOSITORY_REMOTE": "https://gitlab.com.evil.example/a/b.git"}))
+	assert.False(t, SigstoreSignRelease(map[string]string{"NCI_COMMIT_REF_TYPE": "tag", "NCI_REPOSITORY_REMOTE": "local"}))
 }
 
 func TestSigstoreJavaEnv(t *testing.T) {

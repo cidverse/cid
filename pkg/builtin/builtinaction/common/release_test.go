@@ -160,3 +160,33 @@ func TestReleaseQueriesOnlyCIDSBOMs(t *testing.T) {
 		}
 	}
 }
+
+// TestReleaseQueryMavenBundles: the signed maven bundle of a publish action is a release asset, the unsigned bundle of
+// the build is not, neither is signed again (its files are, inside the bundle).
+func TestReleaseQueryMavenBundles(t *testing.T) {
+	matches := func(query string, a actionsdk.Artifact) bool {
+		ok, err := expr.EvalBooleanExpression(query, map[string]interface{}{
+			"id":             a.ArtifactID,
+			"module":         a.Module,
+			"artifact_type":  a.Type,
+			"name":           a.Name,
+			"format":         a.Format,
+			"format_version": a.FormatVersion,
+		})
+		require.NoError(t, err)
+		return ok
+	}
+
+	releaseBundle := actionsdk.Artifact{ArtifactID: "lib|maven-release-bundle|lib-1.0.0.release.bundle.zip", Module: "lib", Name: "lib-1.0.0.release.bundle.zip", Type: ArtifactTypeMavenReleaseBundle, Format: ArtifactFormatZip}
+	bundle := actionsdk.Artifact{ArtifactID: "lib|maven-bundle|lib-1.0.0.bundle.zip", Module: "lib", Name: "lib-1.0.0.bundle.zip", Type: ArtifactTypeMavenBundle, Format: ArtifactFormatZip}
+
+	assert.True(t, matches(ReleaseArtifactQuery, releaseBundle))
+	assert.False(t, matches(SignableArtifactQuery, releaseBundle))
+	assert.False(t, matches(SigstoreSubjectQuery, releaseBundle))
+	assert.False(t, matches(ReleaseArtifactQuery, bundle))
+}
+
+func TestMavenReleaseBundleName(t *testing.T) {
+	assert.Equal(t, "lib-1.0.0.release.bundle.zip", MavenReleaseBundleName("lib-1.0.0.bundle.zip"))
+	assert.Equal(t, "central-bundle.release.zip", MavenReleaseBundleName("central-bundle.zip"))
+}

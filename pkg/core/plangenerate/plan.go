@@ -192,18 +192,20 @@ func generateFlatExecutionPlan(context PlanContext, actions []catalog.WorkflowAc
 		// create steps without stage grouping, but store the stage name
 		stepCountBefore := len(steps)
 		if catalogAction.Metadata.Scope == actionsdk.ActionScopeProject {
-			ruleContext := rules.GetProjectRuleContext(projectEnv(ctx.Env, context.VCSVariables), ctx.Modules)
+			stepEnv := projectEnv(ctx.Env, context.VCSVariables)
+			ruleContext := rules.GetProjectRuleContext(stepEnv, ctx.Modules)
 			ruleContext["CID_WORKFLOW_TYPE"] = workflowType
 
 			// check if the action rules match, if not check again for each environment
 			if rules.AnyRuleMatches(catalogAction.Metadata.Rules, ruleContext) && rules.AnyRuleMatches(action.Rules, ruleContext) {
-				steps = append(steps, buildStep(catalogAction, action, len(steps), catalogAction.Metadata.Name, nil, "", executableConstraints))
+				steps = append(steps, buildStep(catalogAction, action, len(steps), catalogAction.Metadata.Name, nil, "", stepEnv, executableConstraints))
 			} else {
 				for _, env := range context.VCSEnvironments {
-					envRuleContext := rules.GetProjectRuleContext(projectEnvironmentEnv(ctx.Env, context.VCSVariables, env), ctx.Modules)
+					envStepEnv := projectEnvironmentEnv(ctx.Env, context.VCSVariables, env)
+					envRuleContext := rules.GetProjectRuleContext(envStepEnv, ctx.Modules)
 					envRuleContext["CID_WORKFLOW_TYPE"] = workflowType
 					if rules.AnyRuleMatches(catalogAction.Metadata.Rules, envRuleContext) && rules.AnyRuleMatches(action.Rules, envRuleContext) {
-						steps = append(steps, buildStep(catalogAction, action, len(steps), catalogAction.Metadata.Name, nil, env.Env.Name, executableConstraints))
+						steps = append(steps, buildStep(catalogAction, action, len(steps), catalogAction.Metadata.Name, nil, env.Env.Name, envStepEnv, executableConstraints))
 					} else {
 						log.Debug().Str("action", action.ID).Str("environment", env.Env.Name).Msg("action skipped by environment filter")
 					}
@@ -212,18 +214,20 @@ func generateFlatExecutionPlan(context PlanContext, actions []catalog.WorkflowAc
 		} else if catalogAction.Metadata.Scope == actionsdk.ActionScopeModule {
 			for _, m := range ctx.Modules {
 				moduleRef := ptr.Value(m)
-				ruleContext := rules.GetModuleRuleContext(projectEnv(ctx.Env, context.VCSVariables), &moduleRef)
+				stepEnv := projectEnv(ctx.Env, context.VCSVariables)
+				ruleContext := rules.GetModuleRuleContext(stepEnv, &moduleRef)
 				ruleContext["CID_WORKFLOW_TYPE"] = workflowType
 
 				// check if the action rules match, if not check again for each environment
 				if rules.AnyRuleMatches(catalogAction.Metadata.Rules, ruleContext) && rules.AnyRuleMatches(action.Rules, ruleContext) {
-					steps = append(steps, buildStep(catalogAction, action, len(steps), catalogAction.Metadata.Name, &moduleRef, "", executableConstraints))
+					steps = append(steps, buildStep(catalogAction, action, len(steps), catalogAction.Metadata.Name, &moduleRef, "", stepEnv, executableConstraints))
 				} else {
 					for _, env := range context.VCSEnvironments {
-						envRuleContext := rules.GetModuleRuleContext(projectEnvironmentEnv(ctx.Env, context.VCSVariables, env), &moduleRef)
+						envStepEnv := projectEnvironmentEnv(ctx.Env, context.VCSVariables, env)
+						envRuleContext := rules.GetModuleRuleContext(envStepEnv, &moduleRef)
 						envRuleContext["CID_WORKFLOW_TYPE"] = workflowType
 						if rules.AnyRuleMatches(catalogAction.Metadata.Rules, envRuleContext) && rules.AnyRuleMatches(action.Rules, envRuleContext) {
-							steps = append(steps, buildStep(catalogAction, action, len(steps), catalogAction.Metadata.Name, &moduleRef, env.Env.Name, executableConstraints))
+							steps = append(steps, buildStep(catalogAction, action, len(steps), catalogAction.Metadata.Name, &moduleRef, env.Env.Name, envStepEnv, executableConstraints))
 						} else {
 							log.Debug().Str("action", action.ID).Str("environment", env.Env.Name).Msg("action skipped by environment filter")
 						}

@@ -34,7 +34,7 @@ const (
 const releaseSBOMQuery = `(artifact_type == "` + SBOMArtifactType + `" && name.startsWith("` + CIDSBOMPrefix + `"))`
 
 // ReleaseArtifactQuery selects every artifact published as a release asset.
-const ReleaseArtifactQuery = `(artifact_type == "binary" || artifact_type == "signature" || artifact_type == "checksum" || ` + releaseSBOMQuery + ` || (artifact_type == "attestation" && format == "provenance"))`
+const ReleaseArtifactQuery = `(artifact_type == "binary" || artifact_type == "signature" || artifact_type == "checksum" || ` + releaseSBOMQuery + ` || (artifact_type == "attestation" && format == "provenance") || artifact_type == "` + ArtifactTypeMavenReleaseBundle + `")`
 
 // SignableArtifactQuery selects the artifacts to sign: binaries, their provenance statements and the cid SBOMs.
 const SignableArtifactQuery = `(artifact_type == "binary" || ` + releaseSBOMQuery + ` || (artifact_type == "attestation" && format == "provenance"))`

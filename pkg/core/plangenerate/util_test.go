@@ -26,8 +26,55 @@ func TestBuildStepIncludesModuleRepositories(t *testing.T) {
 		},
 	}
 
-	step := buildStep(catalogAction, catalog.WorkflowAction{Stage: "build"}, 0, "go-build", module, "", nil)
+	step := buildStep(catalogAction, catalog.WorkflowAction{Stage: "build"}, 0, "go-build", module, "", nil, nil)
 
 	assert.Equal(t, StepAccessNetwork{"proxy.golang.org:443", "git.example.com:22", "repo.example.com:8443"}, step.Access.Network)
 	assert.Equal(t, []actionsdk.ActionAccessNetwork{{Host: "proxy.golang.org:443"}}, actionNetwork, "action metadata must not be modified")
+}
+
+func TestBuildStepIncludesNetworkURLEnv(t *testing.T) {
+	catalogAction := catalog.Action{URI: "builtin://actions/gradle-publish"}
+	catalogAction.Metadata.Name = "gradle-publish"
+	catalogAction.Metadata.Access.Network = []actionsdk.ActionAccessNetwork{{Host: "central.sonatype.com:443"}}
+	catalogAction.Metadata.Access.Environment = []actionsdk.ActionAccessEnv{
+		{Name: "MAVEN_REPO_URL", NetworkURL: true},
+		{Name: "MAVEN_REPO_RELEASE_URL", NetworkURL: true},
+		{Name: "MAVEN_REPO_SNAPSHOT_URL", NetworkURL: true}, // secret, masked at plan time
+		{Name: "MAVEN_REPO_MIRROR_URL", NetworkURL: true},   // unset
+		{Name: "MAVEN_REPO_GITLAB_URL", NetworkURL: true},   // placeholder, only expanded by the CI system
+		{Name: "MAVEN_REPO_PATH_URL", NetworkURL: true},     // placeholder in the path only, dropped as well
+		{Name: "OTHER_URL"}, // not a network url
+	}
+	env := map[string]string{
+		"MAVEN_REPO_URL":          "https://nexus.example.com/repository/maven-releases/",
+		"MAVEN_REPO_RELEASE_URL":  "http://10.0.0.5:8081/releases",
+		"MAVEN_REPO_SNAPSHOT_URL": "***",
+		"MAVEN_REPO_GITLAB_URL":   "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/maven",
+		"MAVEN_REPO_PATH_URL":     "https://gitlab.example.com/api/v4/projects/$CI_PROJECT_ID/packages/maven",
+		"OTHER_URL":               "https://other.example.com",
+	}
+
+	step := buildStep(catalogAction, catalog.WorkflowAction{Stage: "publish"}, 0, "gradle-publish", nil, "", env, nil)
+
+	assert.Equal(t, StepAccessNetwork{"central.sonatype.com:443", "nexus.example.com:443", "10.0.0.5:8081"}, step.Access.Network)
+}
+
+func TestURLHostAndPort(t *testing.T) {
+	assert.Equal(t, "repo.example.com:443", urlHostAndPort(" https://repo.example.com/maven "))
+	assert.Equal(t, "repo.example.com:80", urlHostAndPort("http://repo.example.com"))
+	assert.Equal(t, "repo.example.com:8443", urlHostAndPort("https://user@repo.example.com:8443/maven"))
+	assert.Equal(t, "[::1]:8080", urlHostAndPort("http://[::1]:8080/"))
+	assert.Equal(t, "", urlHostAndPort("file:///tmp/repo"))
+	assert.Equal(t, "", urlHostAndPort("***"))
+	// invalid hosts / ports
+	for _, value := range []string{
+		"https://${CI_SERVER_HOST}/api/v4/projects/1/packages/maven",
+		"https://$CI_SERVER_HOST/api/v4/projects/1/packages/maven",
+		"https://nexus.example.com:${PORT}/repository/maven",
+		"https://%24HOST/maven",
+		"https://nexus.example.com:0/maven",
+	} {
+		assert.Equal(t, "", urlHostAndPort(value), value)
+	}
+	assert.Equal(t, "", urlHostAndPort(""))
 }

@@ -66,6 +66,7 @@ type ActionAccessEnv struct {
 	Pattern     bool   `json:"pattern,omitempty"`
 	Required    bool   `json:"required,omitempty"`
 	Secret      bool   `json:"secret,omitempty"`
+	NetworkURL  bool   `json:"networkURL,omitempty"`
 }
 
 type ActionAccessExecutable struct {

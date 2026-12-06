@@ -76,6 +76,10 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 					Type:   common.SBOMArtifactType,
 					Format: common.SBOMFormatSPDX,
 				},
+				{
+					Type:   common.ArtifactTypeMavenReleaseBundle,
+					Format: common.ArtifactFormatZip,
+				},
 			},
 		},
 	}

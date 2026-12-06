@@ -1,8 +1,15 @@
 package plangenerate
 
 import (
+	"log/slog"
+	"net"
+	"net/url"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
+
+	"github.com/cidverse/cid/pkg/core/actionsdk"
 
 	"github.com/cidverse/cid/pkg/app/appcommon"
 	"github.com/cidverse/cid/pkg/util"
@@ -108,4 +115,48 @@ func moduleRepositoryNetworkHosts(module *analyzerapi.ProjectModule) StepAccessN
 		}
 	}
 	return result
+}
+
+// envNetworkHosts returns the host:port of every NetworkURL variable.
+func envNetworkHosts(action string, environment []actionsdk.ActionAccessEnv, env map[string]string) StepAccessNetwork {
+	var result StepAccessNetwork
+	for _, e := range environment {
+		if !e.NetworkURL || e.Pattern {
+			continue
+		}
+		value := env[e.Name]
+		if variablePlaceholder.MatchString(value) {
+			slog.With("action", action).With("variable", e.Name).Warn("variable references in network urls are not supported yet, the host is not added to the network allow list")
+			continue
+		}
+		if endpoint := urlHostAndPort(value); endpoint != "" {
+			result = append(result, endpoint)
+		}
+	}
+	return result
+}
+
+// variablePlaceholder matches variable references (`$VAR`, `${VAR}`) that are only expanded by the CI system at runtime.
+var variablePlaceholder = regexp.MustCompile(`\$(\{[A-Za-z_][A-Za-z0-9_]*\}|[A-Za-z_][A-Za-z0-9_]*)`)
+
+// urlHostAndPort returns host:port of an http(s) URL. Hosts with unresolved placeholders (e.g. `https://${HOST}/`) are skipped.
+func urlHostAndPort(value string) string {
+	u, err := url.Parse(strings.TrimSpace(value))
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || !validHostname(u.Hostname()) {
+		return ""
+	}
+	port := u.Port()
+	if port == "" {
+		port = map[string]string{"https": "443", "http": "80"}[u.Scheme]
+	}
+	if p, err := strconv.Atoi(port); err != nil || p < 1 || p > 65535 {
+		return ""
+	}
+	return net.JoinHostPort(u.Hostname(), port)
+}
+
+var hostnamePattern = regexp.MustCompile(`^(?i:[a-z0-9]([a-z0-9-]*[a-z0-9])?)(\.(?i:[a-z0-9]([a-z0-9-]*[a-z0-9])?))*$`)
+
+func validHostname(host string) bool {
+	return net.ParseIP(host) != nil || (len(host) <= 253 && hostnamePattern.MatchString(host))
 }

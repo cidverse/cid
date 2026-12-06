@@ -65,11 +65,12 @@ func (s *Step) HasOutputWithTypeAndFormat(artifactType string, artifactFormat st
 	return false
 }
 
-func buildStep(catalogAction catalog.Action, action catalog.WorkflowAction, id int, name string, moduleRef *analyzerapi.ProjectModule, environment string, executableConstraints []actionsdk.ActionAccessExecutable) Step {
+func buildStep(catalogAction catalog.Action, action catalog.WorkflowAction, id int, name string, moduleRef *analyzerapi.ProjectModule, environment string, env map[string]string, executableConstraints []actionsdk.ActionAccessExecutable) Step {
 	moduleName := ""
 	moduleDir := ""
 	access := NewStepAccess(catalogAction.Metadata.Access)
 	access.Executables = executableConstraints
+	access.Network = MergeNetworkHosts(access.Network, envNetworkHosts(catalogAction.Metadata.Name, catalogAction.Metadata.Access.Environment, env))
 	if moduleRef != nil {
 		moduleName = moduleRef.ID
 

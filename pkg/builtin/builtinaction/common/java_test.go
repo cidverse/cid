@@ -168,3 +168,26 @@ func TestDiscoverJavaArtifactsSkipsDuplicateNames(t *testing.T) {
 	require.NoError(t, DiscoverJavaArtifacts(sdk, module, discovery))
 	sdk.AssertNumberOfCalls(t, "ArtifactUploadV1", 1)
 }
+
+// TestDiscoverJavaArtifactsBundleRootOnly: with BundleRootOnly the bundle directories of subprojects are not checked,
+// the root bundle contains their publications.
+func TestDiscoverJavaArtifactsBundleRootOnly(t *testing.T) {
+	sdk := TestSetup(t)
+	module := &actionsdk.ProjectModule{
+		ModuleDir:  "/my-project",
+		Slug:       "my-module",
+		Submodules: []*actionsdk.ProjectModule{{ModuleDir: "/my-project/lib"}},
+	}
+	discovery := JavaArtifactDiscovery{BundleDirs: []string{"build/distributions"}, BundleSuffixes: []string{".bundle.zip"}, BundleRootOnly: true}
+	bundle := string(testZip(t, [2]string{"com/example/lib/1.0.0/lib-1.0.0.pom", "pom"}))
+
+	sdk.On("FileExistsV1", "/my-project/build/distributions").Return(true)
+	sdk.On("FileListV1", actionsdk.FileV1Request{Directory: "/my-project/build/distributions", Extensions: []string{".bundle.zip"}}).Return([]actionsdk.File{
+		actionsdk.NewFile("/my-project/build/distributions/project-1.0.0.bundle.zip"),
+	}, nil)
+	sdk.On("FileReadV1", "/my-project/build/distributions/project-1.0.0.bundle.zip").Return(bundle, nil)
+	sdk.On("ArtifactUploadV1", actionsdk.ArtifactUploadRequest{File: "/my-project/build/distributions/project-1.0.0.bundle.zip", Module: "my-module", Type: ArtifactTypeMavenBundle, Format: ArtifactFormatZip}).Return("", "", nil).Once()
+
+	require.NoError(t, DiscoverJavaArtifacts(sdk, module, discovery))
+	sdk.AssertNotCalled(t, "FileExistsV1", "/my-project/lib/build/distributions")
+}

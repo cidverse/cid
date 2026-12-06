@@ -25,7 +25,7 @@ require (
 	github.com/cidverse/go-rules v0.0.0-20250614224628-52704bb6b812
 	github.com/cidverse/go-vcs v0.0.0-20261202101523-9fe742ca8f17
 	github.com/cidverse/go-vcsapp v0.0.0-20261122175549-4311c504df7f
-	github.com/cidverse/normalizeci v1.1.1-0.20261205235631-a524408f7f09
+	github.com/cidverse/normalizeci v1.1.1-0.20261206231547-44e9a94edac5
 	github.com/cidverse/repoanalyzer v0.1.1-0.20261110183824-f9bf63053ee9
 	github.com/go-playground/validator/v10 v10.30.6
 	github.com/go-resty/resty/v2 v2.17.2

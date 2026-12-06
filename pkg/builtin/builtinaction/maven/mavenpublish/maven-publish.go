@@ -90,6 +90,7 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 				{
 					Name:        "MAVEN_REPO_URL",
 					Description: "The URL of the maven repository to publish to.",
+					NetworkURL:  true,
 					Required:    true,
 				},
 				{

@@ -12,6 +12,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"sync"
 	"time"
 
 	"github.com/sigstore/sigstore-go/pkg/root"
@@ -96,11 +97,19 @@ func GitHubActionsIDToken(ctx context.Context, client *http.Client, requestURL s
 	return tokenResponse.Value, nil
 }
 
+// blobCertificateReuse is how long SignBlob reuses a Fulcio certificate, Fulcio certificates are valid for 10 minutes.
+const blobCertificateReuse = 5 * time.Minute
+
 // Signer signs blobs keyless against the Sigstore public-good instance.
 type Signer struct {
 	idToken       string
 	trustedRoot   *root.TrustedRoot
 	signingConfig *root.SigningConfig
+
+	// blob signing: one ephemeral key and certificate for every SignBlob call
+	blobMu           sync.Mutex
+	blobKeypair      sign.Keypair
+	blobCertificates *cachedCertificateProvider
 }
 
 // NewSigner loads the public-good trusted root and signing config via TUF (cached in cacheDir) for signing with idToken.
@@ -127,25 +136,61 @@ func NewSigner(idToken string, cacheDir string) (*Signer, error) {
 // SignStatement signs an in-toto statement as DSSE envelope with a fresh ephemeral key and returns the Sigstore bundle
 // as JSON. The bundle verifies every subject of the statement by digest.
 func (s *Signer) SignStatement(statement []byte) ([]byte, error) {
-	return s.sign(&sign.DSSEData{Data: statement, PayloadType: InTotoPayloadType})
+	keypair, err := sign.NewEphemeralKeypair(nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create ephemeral keypair: %w", err)
+	}
+	fulcio, err := s.fulcio(time.Now())
+	if err != nil {
+		return nil, err
+	}
+	return s.sign(&sign.DSSEData{Data: statement, PayloadType: InTotoPayloadType}, keypair, fulcio)
 }
 
-func (s *Signer) sign(content sign.Content) ([]byte, error) {
+// SignBlob signs content as message signature and returns the Sigstore bundle as JSON, the `<file>.sigstore.json`
+// format of sigstore-java / `cosign sign-blob --new-bundle-format`, verified with e.g.
+// `cosign verify-blob --bundle <file>.sigstore.json <file>`. Every SignBlob call of a Signer shares one ephemeral key
+// and Fulcio certificate (requested again after blobCertificateReuse), each signature gets its own transparency log entry.
+func (s *Signer) SignBlob(content []byte) ([]byte, error) {
+	s.blobMu.Lock()
+	defer s.blobMu.Unlock()
+
+	if s.blobKeypair == nil {
+		keypair, err := sign.NewEphemeralKeypair(nil)
+		if err != nil {
+			return nil, fmt.Errorf("failed to create ephemeral keypair: %w", err)
+		}
+		fulcio, err := s.fulcio(time.Now())
+		if err != nil {
+			return nil, err
+		}
+		s.blobKeypair = keypair
+		s.blobCertificates = &cachedCertificateProvider{provider: fulcio, reuse: blobCertificateReuse}
+	}
+	return s.sign(&sign.PlainData{Data: content}, s.blobKeypair, s.blobCertificates)
+}
+
+// fulcio returns the certificate provider issuing certificates for the CI job's OIDC identity.
+func (s *Signer) fulcio(now time.Time) (sign.CertificateProvider, error) {
+	fulcioService, err := root.SelectService(s.signingConfig.FulcioCertificateAuthorityURLs(), sign.FulcioAPIVersions, now)
+	if err != nil {
+		return nil, fmt.Errorf("failed to select fulcio service: %w", err)
+	}
+	return sign.NewFulcio(&sign.FulcioOptions{
+		BaseURL: fulcioService.URL,
+		Timeout: 30 * time.Second,
+		Retries: 1,
+	}), nil
+}
+
+func (s *Signer) sign(content sign.Content, keypair sign.Keypair, certificateProvider sign.CertificateProvider) ([]byte, error) {
 	now := time.Now()
 	opts := sign.BundleOptions{
 		TrustedRoot: s.trustedRoot, // verifies the fulcio certificate and transparency log / timestamp responses
 	}
 
 	// certificate for the CI job's OIDC identity
-	fulcioService, err := root.SelectService(s.signingConfig.FulcioCertificateAuthorityURLs(), sign.FulcioAPIVersions, now)
-	if err != nil {
-		return nil, fmt.Errorf("failed to select fulcio service: %w", err)
-	}
-	opts.CertificateProvider = sign.NewFulcio(&sign.FulcioOptions{
-		BaseURL: fulcioService.URL,
-		Timeout: 30 * time.Second,
-		Retries: 1,
-	})
+	opts.CertificateProvider = certificateProvider
 	opts.CertificateProviderOptions = &sign.CertificateProviderOptions{IDToken: s.idToken}
 
 	// transparency log
@@ -175,11 +220,6 @@ func (s *Signer) sign(content sign.Content) ([]byte, error) {
 		}))
 	}
 
-	keypair, err := sign.NewEphemeralKeypair(nil)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create ephemeral keypair: %w", err)
-	}
-
 	bundle, err := sign.Bundle(content, keypair, opts)
 	if err != nil {
 		return nil, fmt.Errorf("failed to sign: %w", err)
@@ -190,4 +230,25 @@ func (s *Signer) sign(content sign.Content) ([]byte, error) {
 		return nil, fmt.Errorf("failed to encode sigstore bundle: %w", err)
 	}
 	return bundleJSON, nil
+}
+
+// cachedCertificateProvider reuses the certificate of provider for reuse, the keypair must not change between calls.
+type cachedCertificateProvider struct {
+	provider    sign.CertificateProvider
+	reuse       time.Duration
+	certificate []byte
+	expires     time.Time
+}
+
+func (c *cachedCertificateProvider) GetCertificate(ctx context.Context, keypair sign.Keypair, opts *sign.CertificateProviderOptions) ([]byte, error) {
+	if c.certificate != nil && time.Now().Before(c.expires) {
+		return c.certificate, nil
+	}
+	certificate, err := c.provider.GetCertificate(ctx, keypair, opts)
+	if err != nil {
+		return nil, err
+	}
+	c.certificate = certificate
+	c.expires = time.Now().Add(c.reuse)
+	return certificate, nil
 }

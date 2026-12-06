@@ -7,6 +7,7 @@ import (
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/common"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/gradle/gradlecommon"
 	"github.com/cidverse/cid/pkg/core/actionsdk"
+	"github.com/cidverse/cid/pkg/lib/mavenrepo"
 )
 
 const URI = "builtin://actions/gradle-publish"
@@ -45,6 +46,11 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 
         **Publication**
 
+        Releases are published from the maven bundle stored by gradle-build (<project>-<version>.bundle.zip in build/distributions, the publications in maven repository layout, e.g. created by publishing to a local file repository and zipping it): cid signs every file, replaces the checksums and uploads it with HTTP PUT requests, so the published files are the ones covered by the release attestation and SBOM.
+        The bundle is the publication: everything in it is published, nothing else. The signed bundle is stored as maven-release-bundle and published as release asset.
+        In multi-project builds only the bundle of the root project is used, it contains the publications of every subproject.
+        Snapshots and projects without a bundle are published with "gradle publish" (the project configures the repository from MAVEN_REPO_URL, MAVEN_REPO_USERNAME / MAVEN_REPO_PASSWORD or MAVEN_REPO_HEADER_NAME / MAVEN_REPO_HEADER_VALUE).
+
         Username and password are not required when publishing to GitHub Packages. (https://maven.pkg.github.com/<your_username>/<your_repository>)
 
         Repositories that authenticate via HTTP header instead of username/password (e.g. a GitLab package registry) can be configured using MAVEN_REPO_HEADER_NAME and MAVEN_REPO_HEADER_VALUE instead of MAVEN_REPO_USERNAME and MAVEN_REPO_PASSWORD.
@@ -58,6 +64,7 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
         **Signing**
 
         To sign the artifacts, MAVEN_GPG_SIGN_PRIVATEKEY and MAVEN_GPG_SIGN_PASSWORD must be set.
+        Bundles are signed by cid with the signing (sub)key of the private key, signatures already in the bundle are kept. MAVEN_GPG_SIGN_KEYID is only used by gradle publish.
         You can generate a private key using the gpg command line tools:
 
         gpg --full-generate-key
@@ -72,7 +79,7 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
         **Sigstore**
 
         Releases (git tags) on github.com / gitlab.com are signed keyless with Sigstore using the CI job's OIDC identity, every published file gets a <file>.sigstore.json bundle.
-        cid applies the sigstore-java gradle plugin (dev.sigstore.sign-base) to every project with maven-publish via an init script, projects that apply dev.sigstore.sign themselves keep their own configuration.
+        Bundles are signed by cid. For gradle publish, cid applies the sigstore-java gradle plugin (dev.sigstore.sign-base) to every project with maven-publish via an init script, projects that apply dev.sigstore.sign themselves keep their own configuration.
         The plugin resolves dev.sigstore:sigstore-java from the project repositories (e.g. mavenCentral()).
         Set CID_SIGSTORE_SIGN=false to disable it, signing records the repository and workflow in the public Rekor transparency log.
         `,
@@ -97,6 +104,7 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 				{
 					Name:        "MAVEN_REPO_URL",
 					Description: "The URL of the maven repository to publish to, used for releases and snapshots unless MAVEN_REPO_RELEASE_URL or MAVEN_REPO_SNAPSHOT_URL are set.",
+					NetworkURL:  true,
 				},
 				{
 					Name:        "MAVEN_REPO_USERNAME",
@@ -120,6 +128,7 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 				{
 					Name:        "MAVEN_REPO_RELEASE_URL",
 					Description: "The URL of the maven repository to publish release artifacts to, takes precedence over MAVEN_REPO_URL for releases.",
+					NetworkURL:  true,
 				},
 				{
 					Name:        "MAVEN_REPO_RELEASE_USERNAME",
@@ -143,6 +152,7 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 				{
 					Name:        "MAVEN_REPO_SNAPSHOT_URL",
 					Description: "The URL of the maven repository to publish snapshot artifacts to, takes precedence over MAVEN_REPO_URL for snapshots.",
+					NetworkURL:  true,
 				},
 				{
 					Name:        "MAVEN_REPO_SNAPSHOT_USERNAME",
@@ -200,6 +210,22 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 				},
 			},
 			Network: common.MergeActionAccessNetwork(gradlecommon.NetworkJvm, gradlecommon.NetworkGradle, gradlecommon.NetworkBuild, gradlecommon.NetworkPublish, common.NetworkSigstore),
+		},
+		Input: actionsdk.ActionInput{
+			Artifacts: []actionsdk.ActionArtifactType{
+				{
+					Type:   common.ArtifactTypeMavenBundle,
+					Format: common.ArtifactFormatZip,
+				},
+			},
+		},
+		Output: actionsdk.ActionOutput{
+			Artifacts: []actionsdk.ActionArtifactType{
+				{
+					Type:   common.ArtifactTypeMavenReleaseBundle,
+					Format: common.ArtifactFormatZip,
+				},
+			},
 		},
 	}
 }
@@ -295,6 +321,27 @@ func (a Action) Execute() (err error) {
 	if repoUrl == "" {
 		_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "no maven target repo configured, skipping publish"})
 		return nil
+	}
+
+	// releases: upload the maven bundle of the build as built (signed by cid) instead of building again
+	bundles, err := common.MavenBundlesToPublish(a.Sdk, d.Module.Slug, cfg.MavenVersion)
+	if err != nil {
+		return err
+	}
+	if len(bundles) > 0 {
+		return common.PublishMavenBundles(a.Sdk, d, bundles, common.MavenBundlePublishRequest{
+			Version: cfg.MavenVersion,
+			Repository: mavenrepo.Repository{
+				URL:         repoUrl,
+				Username:    repoUsername,
+				Password:    repoPassword,
+				HeaderName:  repoHeaderName,
+				HeaderValue: repoHeaderValue,
+			},
+			GPGPrivateKey: cfg.GPGSignPrivateKey,
+			GPGPassword:   cfg.GPGSignPassword,
+			Sigstore:      common.SigstoreSignRelease(d.Env),
+		})
 	}
 
 	publishEnv["MAVEN_REPO_URL"] = repoUrl

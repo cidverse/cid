@@ -921,13 +921,17 @@ func mavenNamespace(purl string) string {
 	return namespace
 }
 
-// githubOwner returns the owning account of a `pkg:github/<owner>/<repo>` purl, empty for other purls.
+// githubOwner returns the owning account of a `pkg:github/<owner>/<repo>` or `pkg:githubactions/<owner>/<repo>` purl,
+// empty for other purls.
 func githubOwner(purl string) string {
 	key, ok := NormalizePURL(purl)
 	if !ok {
 		return ""
 	}
 	rest, found := strings.CutPrefix(key, "pkg:github/")
+	if !found {
+		rest, found = strings.CutPrefix(key, "pkg:githubactions/")
+	}
 	if !found {
 		return ""
 	}

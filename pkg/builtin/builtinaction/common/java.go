@@ -39,6 +39,9 @@ type JavaArtifactDiscovery struct {
 	BundleDirs []string
 	// BundleSuffixes are the file name suffixes of bundles in BundleDirs, e.g. ".bundle.zip".
 	BundleSuffixes []string
+	// BundleRootOnly only checks BundleDirs of the module directory, not of its submodules: the root bundle of a
+	// multi-project build contains every publication, bundles of the subprojects would only duplicate it.
+	BundleRootOnly bool
 }
 
 // nonExecutableJarSuffixes are jar classifiers that never are the application, even with a Main-Class.
@@ -172,7 +175,8 @@ func IsMavenBundle(content []byte) bool {
 	return false
 }
 
-// DiscoverJavaArtifacts checks the jar and bundle output directories of the module and every submodule directory.
+// DiscoverJavaArtifacts checks the jar and bundle output directories of the module and every submodule directory
+// (bundles only in the module directory with BundleRootOnly).
 // Executable jars (manifest Main-Class) are stored as `binary` / `jar`, Maven Central Portal bundles (verified by
 // content) as ArtifactTypeMavenBundle. Files are stored under their file name, a name seen twice in the module is
 // stored once (the first, in SBOMProjectDirs order).
@@ -215,6 +219,9 @@ func DiscoverJavaArtifacts(sdk actionsdk.SDKClient, module *actionsdk.ProjectMod
 			}
 		}
 
+		if discovery.BundleRootOnly && dir != "." {
+			continue
+		}
 		for _, bundleDir := range discovery.BundleDirs {
 			files, err := listDir(sdk, actionsdk.JoinPath(module.ModuleDir, path.Join(dir, bundleDir)), discovery.BundleSuffixes)
 			if err != nil {
