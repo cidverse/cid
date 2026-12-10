@@ -104,6 +104,10 @@ stages:
         aud: "{{ $t.Audience }}"
       {{- end }}
     {{- end }}
+    {{- if $step.HasResource "pages" }}
+    pages:
+      publish: .dist/{{ $step.Slug }}/pages/tar/public
+    {{- end }}
     timeout: {{ $wf.JobTimeout }}m
     rules:
 {{- if $wf.WorkflowConfig.TriggerPush }}

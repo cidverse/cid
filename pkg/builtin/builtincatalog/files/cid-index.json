@@ -2494,6 +2494,42 @@
     {
       "type": "executable.ContainerCandidate",
       "candidate": {
+        "Name": "hugo",
+        "Version": "0.170.1",
+        "Type": "container",
+        "Image": "ghcr.io/cidverse/hugo:0.170.1",
+        "Digest": "sha256:1f332fd037a7df88570d5316709d4178a3a43532a5ad0c31f2bfb921518c8cf4",
+        "ImageCache": [],
+        "Mounts": [],
+        "Security": {
+          "Capabilities": null,
+          "Privileged": false
+        },
+        "Entrypoint": null,
+        "Certs": []
+      }
+    },
+    {
+      "type": "executable.ContainerCandidate",
+      "candidate": {
+        "Name": "rspress",
+        "Version": "2.2.0",
+        "Type": "container",
+        "Image": "ghcr.io/cidverse/rspress:2.2.0",
+        "Digest": "sha256:7e41fefcd6b344f0334e9f132c7ac7e6976d0893be3a157471c7070ef349d2d9",
+        "ImageCache": [],
+        "Mounts": [],
+        "Security": {
+          "Capabilities": null,
+          "Privileged": false
+        },
+        "Entrypoint": null,
+        "Certs": []
+      }
+    },
+    {
+      "type": "executable.ContainerCandidate",
+      "candidate": {
         "Name": "grype",
         "Version": "0.100.0",
         "Type": "container",

@@ -18,6 +18,7 @@ var jobPermissionOrder = []string{
 	"attestations",
 	"contents",
 	"id-token",
+	"pages",
 	"security-events",
 	"packages",
 	"pull-requests",
@@ -44,6 +45,8 @@ func jobPermissions(step plangenerate.Step, workflowType string) []WorkflowPermi
 				permissions["contents"] = WorkflowPermission{Name: "contents", Level: "write", Reason: "required: create release"}
 			case actionsdk.ResourceAttestations:
 				permissions["attestations"] = WorkflowPermission{Name: "attestations", Level: "write", Reason: "required: upload artifact attestations"}
+			case actionsdk.ResourcePages:
+				permissions["pages"] = WorkflowPermission{Name: "pages", Level: "write", Reason: "required: deploy github pages"}
 			case actionsdk.ResourcePackages:
 				permissions["packages"] = WorkflowPermission{Name: "packages", Level: "write", Reason: "required: publication"}
 			}

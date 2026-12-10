@@ -11,7 +11,9 @@ import (
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/codecov/codecovupload"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/dotnet/dotnetbuild"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/dotnet/dotnettest"
+	"github.com/cidverse/cid/pkg/builtin/builtinaction/github/githubpagespublish"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/github/githubreleasepublish"
+	"github.com/cidverse/cid/pkg/builtin/builtinaction/gitlab/gitlabpagespublish"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/gitlab/gitlabreleasepublish"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/gitleaks/gitleaksscan"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/golang/gobuild"
@@ -27,6 +29,7 @@ import (
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/helm/helmpublishregistry"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/helmfile/helmfiledeploy"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/helmfile/helmfilelint"
+	"github.com/cidverse/cid/pkg/builtin/builtinaction/hugo/hugobuild"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/maven/mavenbuild"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/maven/mavenpublish"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/maven/maventest"
@@ -36,6 +39,7 @@ import (
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/poetry/poetrybuild"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/poetry/poetrytest"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/renovate/renovatelint"
+	"github.com/cidverse/cid/pkg/builtin/builtinaction/rspress/rspressbuild"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/sbom/sbommerge"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/semgrep/semgrepscan"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/sign/signartifacts"
@@ -62,8 +66,10 @@ func GetActions(sdk actionsdk.SDKClient) map[string]actionsdk.Action {
 		gitleaksscan.Action{Sdk: sdk},
 		// github
 		githubreleasepublish.Action{Sdk: sdk},
+		githubpagespublish.Action{Sdk: sdk},
 		// gitlab
 		gitlabreleasepublish.Action{Sdk: sdk},
+		gitlabpagespublish.Action{Sdk: sdk},
 		// checksum
 		checksumartifacts.Action{Sdk: sdk},
 		// sign
@@ -81,6 +87,9 @@ func GetActions(sdk actionsdk.SDKClient) map[string]actionsdk.Action {
 		mavenbuild.Action{Sdk: sdk},
 		maventest.Action{Sdk: sdk},
 		mavenpublish.Action{Sdk: sdk},
+		// static sites
+		hugobuild.Action{Sdk: sdk},
+		rspressbuild.Action{Sdk: sdk},
 		// npm
 		npmbuild.Action{Sdk: sdk},
 		npmtest.Action{Sdk: sdk},

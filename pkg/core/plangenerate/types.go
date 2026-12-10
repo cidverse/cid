@@ -69,6 +69,11 @@ func (s *Step) HasOutputWithTypeAndFormat(artifactType string, artifactFormat st
 	return false
 }
 
+// HasResource checks if the step may access the given resource (e.g. pages)
+func (s *Step) HasResource(resource string) bool {
+	return slices.Contains(s.Access.Resources, actionsdk.ActionAccessResource(resource))
+}
+
 func buildStep(catalogAction catalog.Action, action catalog.WorkflowAction, id int, name string, moduleRef *analyzerapi.ProjectModule, environment string, env map[string]string, executableConstraints []actionsdk.ActionAccessExecutable, mirrors map[string]actionsdk.RegistryMirror) Step {
 	moduleName := ""
 	moduleDir := ""

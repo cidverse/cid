@@ -10,7 +10,9 @@ import (
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/checksum/checksumartifacts"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/dotnet/dotnetbuild"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/dotnet/dotnettest"
+	"github.com/cidverse/cid/pkg/builtin/builtinaction/github/githubpagespublish"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/github/githubreleasepublish"
+	"github.com/cidverse/cid/pkg/builtin/builtinaction/gitlab/gitlabpagespublish"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/gitlab/gitlabreleasepublish"
 	// "github.com/cidverse/cid/pkg/builtin/builtinaction/gitleaks/gitleaksscan" // replaced by betterleaks
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/golang/gobuild"
@@ -26,6 +28,7 @@ import (
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/helm/helmpublishregistry"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/helmfile/helmfiledeploy"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/helmfile/helmfilelint"
+	"github.com/cidverse/cid/pkg/builtin/builtinaction/hugo/hugobuild"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/maven/mavenbuild"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/maven/mavenpublish"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/maven/maventest"
@@ -34,6 +37,7 @@ import (
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/npm/npmtest"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/poetry/poetrybuild"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/poetry/poetrytest"
+	"github.com/cidverse/cid/pkg/builtin/builtinaction/rspress/rspressbuild"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/sbom/sbommerge"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/semgrep/semgrepscan"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/sign/signartifacts"
@@ -103,6 +107,13 @@ func GetWorkflows() []catalog.Workflow {
 					// helm
 					{
 						ID: helmbuild.URI,
+					},
+					// static sites
+					{
+						ID: hugobuild.URI,
+					},
+					{
+						ID: rspressbuild.URI,
 					},
 				},
 			},
@@ -320,6 +331,25 @@ func GetWorkflows() []catalog.Workflow {
 					},
 					{
 						ID: gitlabreleasepublish.URI,
+						Rules: []catalog.WorkflowRule{
+							{
+								Type:       "cel",
+								Expression: `CID_WORKFLOW_TYPE == "release"`,
+							},
+						},
+					},
+					// pages (released versions only)
+					{
+						ID: githubpagespublish.URI,
+						Rules: []catalog.WorkflowRule{
+							{
+								Type:       "cel",
+								Expression: `CID_WORKFLOW_TYPE == "release"`,
+							},
+						},
+					},
+					{
+						ID: gitlabpagespublish.URI,
 						Rules: []catalog.WorkflowRule{
 							{
 								Type:       "cel",

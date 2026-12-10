@@ -43,6 +43,13 @@ var githubWorkflowDependencyList = []dependency.Dependency{
 		Hash:    "3d3c42e5aac5ba805825da76410c181273ba90b1",
 	},
 	{
+		// renovate: datasource=github-tags depName=actions/deploy-pages
+		Id:      "actions/deploy-pages",
+		Type:    "github-action",
+		Version: "v5.0.1",
+		Hash:    "368f82528645a54fb793d4d04e342629a3f51346",
+	},
+	{
 		// renovate: datasource=github-tags depName=actions/download-artifact
 		Id:      "actions/download-artifact",
 		Type:    "github-action",

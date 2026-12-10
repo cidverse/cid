@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/common"
+	"github.com/cidverse/cid/pkg/builtin/builtinaction/npm/npmcommon"
 	"github.com/cidverse/cid/pkg/core/actionsdk"
 )
 
@@ -32,8 +33,11 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 			},
 		},
 		Access: actionsdk.ActionAccess{
-			Environment: []actionsdk.ActionAccessEnv{},
+			Environment: common.SiteURLEnv,
 			Executables: []actionsdk.ActionAccessExecutable{
+				{
+					Name: "rspress",
+				},
 				{
 					Name: "npm",
 				},
@@ -74,26 +78,33 @@ func (a Action) Execute() (err error) {
 		return err
 	}
 
-	// install
-	cmdResult, err := a.Sdk.ExecuteCommandV1(actionsdk.ExecuteCommandV1Request{
-		Command: `npm install`,
-		WorkDir: d.Module.ModuleDir,
-	})
-	if err != nil {
-		return err
-	} else if cmdResult.Code != 0 {
-		return fmt.Errorf("npm install failed, exit code %d", cmdResult.Code)
+	// install project dependencies (plugins / themes imported by the config)
+	if a.Sdk.FileExistsV1(actionsdk.JoinPath(d.Module.ModuleDir, "package.json")) {
+		installCommand := npmcommon.InstallCommand(a.Sdk, d.Module.ModuleDir)
+		cmdResult, err := a.Sdk.ExecuteCommandV1(actionsdk.ExecuteCommandV1Request{
+			Command: installCommand,
+			WorkDir: d.Module.ModuleDir,
+		})
+		if err != nil {
+			return err
+		} else if cmdResult.Code != 0 {
+			return fmt.Errorf("%s failed, exit code %d", installCommand, cmdResult.Code)
+		}
 	}
 
 	// build
-	cmdResult, err = a.Sdk.ExecuteCommandV1(actionsdk.ExecuteCommandV1Request{
-		Command: `npm run build`,
+	command := "rspress build"
+	if basePath := common.SiteBasePath(d.Env); basePath != "" {
+		command += fmt.Sprintf(" --base %q", basePath)
+	}
+	cmdResult, err := a.Sdk.ExecuteCommandV1(actionsdk.ExecuteCommandV1Request{
+		Command: command,
 		WorkDir: d.Module.ModuleDir,
 	})
 	if err != nil {
 		return err
 	} else if cmdResult.Code != 0 {
-		return fmt.Errorf("npm run build failed, exit code %d", cmdResult.Code)
+		return fmt.Errorf("rspress build failed, exit code %d", cmdResult.Code)
 	}
 
 	// store the built site (default output dir is doc_build, unless overridden via outDir in the config)

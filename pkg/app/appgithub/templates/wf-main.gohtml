@@ -3,6 +3,7 @@
 {{ $checkoutAction := .GetDependency "pkg:github-action/actions/checkout" -}}
 {{ $downloadArtifactAction := .GetDependency "pkg:github-action/actions/download-artifact" -}}
 {{ $uploadArtifactAction := .GetDependency "pkg:github-action/actions/upload-artifact" -}}
+{{ $deployPagesAction := .GetDependency "pkg:github-action/actions/deploy-pages" -}}
 {{ $uploadSarifAction := .GetDependency "pkg:github-action/github/codeql-action/upload-sarif" -}}
 {{ $hardenRunnerAction := .GetDependency "pkg:github-action/step-security/harden-runner" -}}
 {{ $ubuntuRunnerImage := .GetDependency "pkg:github-action-runner-image/ubuntu" -}}
@@ -109,7 +110,11 @@ jobs:
       {{ $permission.Name }}: {{ $permission.Level }} # {{ $permission.Reason }}
       {{- end }}
     timeout-minutes: {{ $.JobTimeout }}
-    {{- if $step.Environment }}
+    {{- if $step.HasResource "pages" }}
+    environment:
+      name: github-pages
+      url: "{{ printf "%s" "${{ steps.deployment.outputs.page_url }}" }}"
+    {{- else if $step.Environment }}
     environment:
       name: '{{ $step.Environment}}'
     {{- end }}
@@ -170,4 +175,18 @@ jobs:
           if-no-files-found: ignore
           compression-level: 6
           include-hidden-files: true
+      {{- if $step.HasResource "pages" }}
+      - name: Upload Pages
+        uses: {{ $uploadArtifactAction.Id }}@{{ $uploadArtifactAction.Hash }} # {{ $uploadArtifactAction.Version }}
+        with:
+          name: "{{ printf "%s" "github-pages-${{ github.run_attempt }}" }}" # unique per attempt, re-runs keep the artifacts of earlier attempts
+          path: ".dist/{{ $step.Slug }}/pages/tar/artifact.tar"
+          retention-days: 1
+          if-no-files-found: error
+      - name: Deploy Pages
+        id: deployment
+        uses: {{ $deployPagesAction.Id }}@{{ $deployPagesAction.Hash }} # {{ $deployPagesAction.Version }}
+        with:
+          artifact_name: "{{ printf "%s" "github-pages-${{ github.run_attempt }}" }}"
+      {{- end }}
   {{- end }}

@@ -11,13 +11,13 @@ require (
 	github.com/ProtonMail/gopenpgp/v3 v3.5.2
 	github.com/adrg/xdg v0.5.3
 	github.com/bwmarrin/snowflake v0.3.0
-	github.com/cidverse/cidverseutils/ci v0.1.0
-	github.com/cidverse/cidverseutils/compress v0.1.2-0.20250308170839-94a75eae5842
-	github.com/cidverse/cidverseutils/containerruntime v0.1.1-0.20250210224234-b2040fc3a6b4
-	github.com/cidverse/cidverseutils/core v0.0.0-20261008211605-afb6aea7d334
-	github.com/cidverse/cidverseutils/filesystem v0.1.2-0.20260120202941-ba7eef6381fa
-	github.com/cidverse/cidverseutils/hash v0.1.0
-	github.com/cidverse/cidverseutils/network v0.1.0
+	github.com/cidverse/cidverseutils/ci v0.1.1-0.20241124224616-d11c8afe3a26
+	github.com/cidverse/cidverseutils/compress v0.1.2-0.20261210162619-350474885fe4
+	github.com/cidverse/cidverseutils/containerruntime v0.1.1-0.20261210162619-350474885fe4
+	github.com/cidverse/cidverseutils/core v0.0.0-20261210162619-350474885fe4
+	github.com/cidverse/cidverseutils/filesystem v0.1.2-0.20261210162619-350474885fe4
+	github.com/cidverse/cidverseutils/hash v0.1.1-0.20261210162619-350474885fe4
+	github.com/cidverse/cidverseutils/network v0.1.1-0.20261210162619-350474885fe4
 	github.com/cidverse/cidverseutils/redact v0.1.0
 	github.com/cidverse/cidverseutils/version v0.1.1-0.20250420190557-91249a22dcfe
 	github.com/cidverse/cidverseutils/zerologconfig v0.1.2-0.20261008211605-afb6aea7d334
@@ -25,8 +25,8 @@ require (
 	github.com/cidverse/go-rules v0.0.0-20250614224628-52704bb6b812
 	github.com/cidverse/go-vcs v0.0.0-20261202101523-9fe742ca8f17
 	github.com/cidverse/go-vcsapp v0.0.0-20261122175549-4311c504df7f
-	github.com/cidverse/normalizeci v1.1.1-0.20261206231547-44e9a94edac5
-	github.com/cidverse/repoanalyzer v0.1.1-0.20261110183824-f9bf63053ee9
+	github.com/cidverse/normalizeci v1.1.1-0.20261210141414-b31bf6ac7eb1
+	github.com/cidverse/repoanalyzer v0.1.1-0.20261210133927-e5038cc032b2
 	github.com/go-playground/validator/v10 v10.30.6
 	github.com/go-resty/resty/v2 v2.17.2
 	github.com/google/go-github/v93 v93.0.0
@@ -52,7 +52,7 @@ require (
 	github.com/wk8/go-ordered-map/v2 v2.1.8
 	gitlab.com/gitlab-org/api/client-go/v3 v3.63.0
 	go.yaml.in/yaml/v4 v4.0.0
-	golang.org/x/net v0.64.0
+	golang.org/x/net v0.65.0
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/sync v0.25.0
 	golang.org/x/sys v0.51.0
@@ -74,7 +74,7 @@ require (
 	github.com/cenkalti/backoff/v5 v5.0.3 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/charlievieth/fastwalk v1.0.14 // indirect
-	github.com/cidverse/cidverseutils/exec v0.1.0 // indirect
+	github.com/cidverse/cidverseutils/exec v0.1.1-0.20261210162619-350474885fe4 // indirect
 	github.com/cloudflare/circl v1.6.5 // indirect
 	github.com/coreos/go-oidc/v3 v3.21.0 // indirect
 	github.com/cyberphone/json-canonicalization v0.0.0-20261011152517-32a48195b9b2 // indirect
@@ -179,11 +179,11 @@ require (
 	go.opentelemetry.io/otel/metric v1.47.0 // indirect
 	go.opentelemetry.io/otel/trace v1.47.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
-	golang.org/x/crypto v0.60.0 // indirect
-	golang.org/x/exp v0.0.0-20261121134650-e1094eeca1b5 // indirect
-	golang.org/x/mod v0.43.0 // indirect
-	golang.org/x/term v0.48.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/crypto v0.61.0 // indirect
+	golang.org/x/exp v0.0.0-20261206190424-7640f1e0f9bf // indirect
+	golang.org/x/mod v0.44.0 // indirect
+	golang.org/x/term v0.49.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20261118221215-c8830f628b3f // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261118221215-c8830f628b3f // indirect

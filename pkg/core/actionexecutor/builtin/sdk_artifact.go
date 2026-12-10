@@ -223,7 +223,7 @@ func (sdk ActionSDK) storeArtifact(request actionsdk.ArtifactUploadRequest) (fil
 
 	// allow to extract assets (github pages, gitlab pages, etc.)
 	if request.ExtractFile {
-		extractTargetDir := path.Join(targetDir, strings.TrimSuffix(request.File, filepath.Ext(request.File)))
+		extractTargetDir := path.Join(targetDir, strings.TrimSuffix(fileName, filepath.Ext(fileName)))
 		_ = os.MkdirAll(extractTargetDir, os.ModePerm)
 
 		log.Debug().Str("target_dir", extractTargetDir).Str("format", request.Format).Msg("extracting artifact archive")

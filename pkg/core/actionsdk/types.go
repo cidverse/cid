@@ -97,6 +97,7 @@ const (
 	ResourcePackages       ActionAccessResource = "packages"
 	ResourceSecurityEvents ActionAccessResource = "security-events"
 	ResourceAttestations   ActionAccessResource = "attestations" // github artifact attestations (attestations: write)
+	ResourcePages          ActionAccessResource = "pages"        // pages deployment (github: pages / id-token write, deploy-pages; gitlab: pages job)
 )
 
 type ActionInput struct {

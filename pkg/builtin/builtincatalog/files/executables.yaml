@@ -63,6 +63,8 @@ executable-discovery:
         image: "ghcr.io/cidverse/scorecard"
       - binary: ["hugo"]
         image: "ghcr.io/cidverse/hugo"
+      - binary: ["rspress"]
+        image: "ghcr.io/cidverse/rspress"
       - binary: ["grype"]
         image: "ghcr.io/cidverse/grype"
       - binary: ["ggshield"]
