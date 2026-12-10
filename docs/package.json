@@ -1,0 +1,17 @@
+{
+  "name": "cid-docs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "RSPRESS_PERSISTENT_CACHE=false rspress dev",
+    "build": "rspress build",
+    "preview": "rspress preview"
+  },
+  "dependencies": {
+    "@rspress/core": "2.2.0"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}

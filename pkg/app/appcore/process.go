@@ -28,8 +28,8 @@ type ProcessOptions struct {
 	// AutoMergeAfter enables auto-merging cid's own merge request once it is this old (0 disables), e.g. from
 	// appmergerequest.ParseAutoMergeAfter. Project CI/CD variables override it. Ignored with DryRun.
 	AutoMergeAfter time.Duration
-	// EgressFilter enables the builtin egress filter in generated GitLab pipelines: "" / off (default), audit
-	// or block, rendered as CID_EGRESS_FILTER (podman runtime). Ignored for GitHub, which uses harden-runner.
+	// EgressFilter is the builtin egress filter mode of generated GitLab pipelines: "" (block), off, audit or block,
+	// rendered as CID_EGRESS_FILTER (podman runtime). Ignored for GitHub, which uses harden-runner.
 	EgressFilter string
 	// Settings is the operator config (--config)
 	Settings settings.Settings

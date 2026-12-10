@@ -176,8 +176,8 @@ func TestRenderWorkflowEgressFilterVariable(t *testing.T) {
 		return doc.Variables
 	}
 
-	// disabled by default
-	assert.NotContains(t, variables("podman", ""), "CID_EGRESS_FILTER")
+	// block by default
+	assert.Equal(t, "block", variables("podman", "")["CID_EGRESS_FILTER"])
 	assert.NotContains(t, variables("podman", "off"), "CID_EGRESS_FILTER")
 
 	assert.Equal(t, "audit", variables("podman", "audit")["CID_EGRESS_FILTER"])

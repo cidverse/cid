@@ -1,0 +1,13 @@
+[
+  "index",
+  "getting-started",
+  { "type": "dir", "name": "concepts", "label": "Concepts", "collapsible": true, "collapsed": false },
+  { "type": "dir", "name": "cli", "label": "CLI", "collapsible": true, "collapsed": true },
+  { "type": "dir", "name": "workflows", "label": "Workflow Catalog", "collapsible": true, "collapsed": true },
+  { "type": "dir", "name": "actions", "label": "Action Catalog", "collapsible": true, "collapsed": true },
+  { "type": "dir", "name": "configuration", "label": "Configuration", "collapsible": true, "collapsed": true },
+  { "type": "dir", "name": "app", "label": "Self-Hosted App", "collapsible": true, "collapsed": true },
+  { "type": "dir", "name": "supply-chain", "label": "Supply Chain", "collapsible": true, "collapsed": true },
+  { "type": "dir", "name": "security", "label": "Security", "collapsible": true, "collapsed": true },
+  { "type": "dir", "name": "development", "label": "Development", "collapsible": true, "collapsed": true }
+]

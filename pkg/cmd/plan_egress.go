@@ -30,9 +30,9 @@ func addPlanEgressFlags(cmd *cobra.Command) {
 	if defaultMode == "" {
 		defaultMode = egressFilterOff
 	}
-	cmd.Flags().String("egress-filter", defaultMode, "run the steps under the builtin egress filter (experimental) - allowed: off, block, audit; defaults to $"+egressFilterEnv+". Allows the network access the steps declare, the workflow's global allow list and the ci server / registry hosts. Requires root / CAP_NET_ADMIN; in audit mode a filter that can't be started is skipped with a warning")
-	cmd.Flags().StringArray("egress-allow", nil, "additional allowed endpoint for the egress filter (host:port, *.domain:port, ip:port, cidr, or the short form with type / http rules, see pkg/egress/README.md), repeatable")
-	cmd.Flags().StringArray("egress-policy-file", nil, "additional egress policy file (yaml, see pkg/egress/README.md), repeatable")
+	cmd.Flags().String("egress-filter", defaultMode, "run the steps under the builtin egress filter - allowed: off, block, audit; defaults to $"+egressFilterEnv+". Allows the network access the steps declare, the workflow's global allow list and the ci server / registry hosts. Requires root / CAP_NET_ADMIN; in audit mode a filter that can't be started is skipped with a warning")
+	cmd.Flags().StringArray("egress-allow", nil, "additional allowed endpoint for the egress filter (host:port, *.domain:port, ip:port, cidr, or the short form with type / http rules), repeatable")
+	cmd.Flags().StringArray("egress-policy-file", nil, "additional egress policy file (yaml), repeatable")
 	cmd.Flags().String("egress-report-file", "", "json-lines file that receives every request outside the egress policy")
 }
 

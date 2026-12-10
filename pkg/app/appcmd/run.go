@@ -112,7 +112,7 @@ func RunCmd() *cobra.Command {
 	cmd.Flags().StringP("channel", "c", "", "Channel")
 	cmd.Flags().StringP("expr", "e", "", "Regex expression to filter repositories, matched against <namespace>/<name>")
 	cmd.Flags().String("config", "", "operator configuration file (yaml), e.g. registry mirrors")
-	cmd.Flags().String("egress-filter", os.Getenv("CID_EGRESS_FILTER"), "experimental: enable the builtin egress filter in generated GitLab pipelines (podman runtime) - allowed: off, audit, block; projects can override it with the CID_EGRESS_FILTER variable [env: CID_EGRESS_FILTER]")
+	cmd.Flags().String("egress-filter", os.Getenv("CID_EGRESS_FILTER"), "builtin egress filter mode of generated GitLab pipelines (podman runtime) - allowed: off, audit, block (default); projects can override it with the CID_EGRESS_FILTER variable [env: CID_EGRESS_FILTER]")
 
 	return cmd
 }

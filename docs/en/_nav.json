@@ -1,0 +1,11 @@
+[
+  { "text": "Getting Started", "link": "/getting-started", "activeMatch": "^/getting-started" },
+  { "text": "CLI", "link": "/cli/", "activeMatch": "^/cli/" },
+  { "text": "Concepts", "link": "/concepts/", "activeMatch": "^/concepts/" },
+  { "text": "Workflows", "link": "/workflows/", "activeMatch": "^/workflows/" },
+  { "text": "Actions", "link": "/actions/", "activeMatch": "^/actions/" },
+  { "text": "Configuration", "link": "/configuration/", "activeMatch": "^/configuration/" },
+  { "text": "Self-hosting", "link": "/app/", "activeMatch": "^/app/" },
+  { "text": "Supply Chain", "link": "/supply-chain/", "activeMatch": "^/supply-chain/" },
+  { "text": "Security", "link": "/security/", "activeMatch": "^/security/" }
+]

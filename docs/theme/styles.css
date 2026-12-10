@@ -1,0 +1,58 @@
+/* cid palette: indigo/violet brand, blue -> violet -> pink pipeline gradient */
+:root {
+  --cid-blue: #3b82f6;
+  --cid-indigo: #5b5bf0;
+  --cid-violet: #8b5cf6;
+  --cid-pink: #ec4899;
+  --cid-gradient: linear-gradient(120deg, var(--cid-blue) 0%, var(--cid-violet) 55%, var(--cid-pink) 100%);
+
+  --rp-c-brand: #5b5bf0;
+  --rp-c-brand-rgb: 91, 91, 240;
+  --rp-c-brand-light: #7c7cf5;
+  --rp-c-brand-lighter: #a5a5fa;
+  --rp-c-brand-dark: #4646d6;
+  --rp-c-brand-darker: #3434b0;
+  --rp-c-brand-tint: rgba(91, 91, 240, 0.12);
+  --rp-c-link: #4646d6;
+
+  --rp-c-text-code: #c0267a;
+  --rp-c-text-code-bg: rgba(236, 72, 153, 0.07);
+  --rp-c-text-code-border: rgba(236, 72, 153, 0.22);
+
+  --rp-font-family-mono: 'JetBrains Mono', 'Fira Code', Menlo, Consolas, monospace;
+
+  --rp-home-hero-title-bg: var(--cid-gradient);
+  --rp-home-hero-secondary-color: var(--cid-violet);
+  --rp-home-hero-button-bg: linear-gradient(120deg, #4646d6, #8b5cf6);
+}
+
+html.rp-dark {
+  --rp-c-brand: #8b8bff;
+  --rp-c-brand-rgb: 139, 139, 255;
+  --rp-c-brand-light: #a8a8ff;
+  --rp-c-brand-lighter: #c9c9ff;
+  --rp-c-brand-dark: #6d6dfa;
+  --rp-c-brand-darker: #5252e0;
+  --rp-c-brand-tint: rgba(139, 139, 255, 0.16);
+  --rp-c-link: #a8a8ff;
+
+  --rp-c-bg: #0e1022;
+  --rp-c-bg-soft: #151831;
+  --rp-c-bg-mute: #1d2140;
+  --rp-c-bg-alt: #090a18;
+  --rp-c-divider: rgba(139, 92, 246, 0.32);
+  --rp-c-divider-light: rgba(139, 92, 246, 0.16);
+  --rp-c-text-0: #ffffff;
+  --rp-c-text-1: #e6e7f5;
+  --rp-c-text-2: #a9abc8;
+  --rp-c-text-3: #7a7d9e;
+  --rp-c-text-4: #565978;
+
+  --rp-c-text-code: #f472b6;
+  --rp-c-text-code-bg: rgba(244, 114, 182, 0.08);
+  --rp-c-text-code-border: rgba(244, 114, 182, 0.28);
+
+  --rp-home-hero-secondary-color: #c4b5fd;
+  --rp-home-hero-button-bg: linear-gradient(120deg, #3b82f6, #8b5cf6 60%, #ec4899);
+  --rp-home-feature-bg: rgba(29, 33, 64, 0.6);
+}

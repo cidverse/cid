@@ -11,7 +11,7 @@ Run your continuous integration and deployment workflows in a platform-agnostic 
 
 # Getting Started
 
-Please follow the instructions in our documentation to get started: https://cidverse.github.io/cid/#getting-started
+Please follow the instructions in our documentation to get started: https://cidverse.github.io/cid/getting-started
 
 ## Contributing
 
