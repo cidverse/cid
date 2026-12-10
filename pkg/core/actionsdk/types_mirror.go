@@ -13,6 +13,7 @@ const (
 	RegistryNuGet         = "nuget"                // nuget v3 feed
 	RegistryTrivyDB       = "trivy-db"             // oci repository prefix of the trivy databases
 	RegistryCID           = "cid"                  // cid releases, raw proxy of github.com/cidverse/cid/releases/download/
+	RegistryCIDOCI        = "cid-oci"              // oci repository prefix of the cid oci artifacts (ghcr.io/cidverse), e.g. container images
 )
 
 // Registries are all registry types that support mirrors
@@ -28,6 +29,7 @@ var Registries = []string{
 	RegistryNuGet,
 	RegistryTrivyDB,
 	RegistryCID,
+	RegistryCIDOCI,
 }
 
 // RegistryMirror is a mirror that replaces an upstream package registry

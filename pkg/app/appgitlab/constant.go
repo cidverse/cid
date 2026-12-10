@@ -24,8 +24,11 @@ var gitlabNetworkAllowList = []actionsdk.ActionAccessNetwork{
 	{Host: "release-assets.githubusercontent.com:443", Registry: actionsdk.RegistryCID},
 	// GitHub Container Registry, pull only (registry api + token endpoint; blobs redirect to the cdn with signed urls).
 	// Actions that push declare their own ghcr.io http rules, a plain entry adds no request access.
-	{Host: "ghcr.io:443", HTTPRules: actionsdk.HTTPReadOnly("/v2/", "/v2/**", "/token")},
-	{Host: "pkg-containers.githubusercontent.com:443", HTTPRules: actionsdk.HTTPReadOnly()},
+	// Replaced by a cid-oci mirror.
+	{Host: "ghcr.io:443", HTTPRules: actionsdk.HTTPReadOnly("/v2/", "/v2/**", "/token"), Registry: actionsdk.RegistryCIDOCI},
+	{Host: "pkg-containers.githubusercontent.com:443", HTTPRules: actionsdk.HTTPReadOnly(), Registry: actionsdk.RegistryCIDOCI},
+	// gitlab.com registry blob cdn (cid container images in gitlab.com jobs, CI_REGISTRY itself is allowed at runtime)
+	{Host: "cdn.registry.gitlab-static.net:443", HTTPRules: actionsdk.HTTPReadOnly()},
 }
 
 var gitlabWorkflowDependencyList = []dependency.Dependency{

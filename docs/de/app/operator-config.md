@@ -70,6 +70,7 @@ Ein Mirror **ersetzt** seine Upstream-Registry:
 | `nuget` | NuGet-v3-Feed, URL der `index.json` | api.nuget.org | `dotnet restore --configfile <file>`: der Mirror ist die einzige Paketquelle |
 | `trivy-db` | OCI-Registry-Präfix, das `trivy-db`, `trivy-java-db`, `trivy-checks` enthält | mirror.gcr.io | `TRIVY_DB_REPOSITORY`, `TRIVY_JAVA_DB_REPOSITORY`, `TRIVY_CHECKS_BUNDLE_REPOSITORY` (`<url host/path>/trivy-db` usw.) |
 | `cid` | Raw-Proxy von `https://github.com/cidverse/cid/releases/download/` | objects.githubusercontent.com, release-assets.githubusercontent.com (Allow-Liste des Workflows) | Download-Basis des erzeugten Installationsskripts (`.cid/scripts/install.sh`, bei `app-server` inline). Siehe unten. |
+| `cid-oci` | OCI-Registry-Präfix mit den OCI-Artefakten von CID (derzeit die Container-Images) (z. B. `https://registry.example.com/cidverse`) | ghcr.io, pkg-containers.githubusercontent.com (Allow-Liste des Workflows) | das Präfix `ghcr.io/cidverse` der Container-Executables des Katalogs wird zur Laufzeit ersetzt. Siehe unten. |
 
 Hinweise:
 
@@ -83,6 +84,12 @@ Hinweise:
   Pipelines gerendert. Der Mirror liefert das Layout der GitHub-Releases: `<url>/v<version>/linux_amd64` und `.asc`.
   Checksumme und GPG-Signatur werden weiterhin geprüft, dem Mirror muss also nicht vertraut werden. github.com bleibt
   in der Allow-Liste (Host der GitHub-Plattform), nur die Hosts der Release-Downloads werden ersetzt.
+- **cid-oci**: Die Container-Executables des Katalogs (`ghcr.io/cidverse/<name>`) werden von
+  `<url host/path>/<name>` mit demselben Digest gezogen, der Mirror muss die Images also unverändert ausliefern. Ohne
+  Mirror ziehen Jobs auf gitlab.com (`CI_SERVER_HOST`) aus `registry.gitlab.com/cidverse/container-images`, um auf der
+  Plattform zu bleiben; alle anderen Jobs nutzen ghcr.io. Ein konfigurierter Mirror ist die einzige Quelle. Images werden
+  anonym gezogen, Zugangsdaten werden nicht unterstützt. ghcr.io fällt aus der Allow-Liste des Workflows, Steps, die
+  andere ghcr.io-Images ziehen, müssen den Host also selbst deklarieren.
 
 ### Zugangsdaten {#credentials}
 
@@ -103,6 +110,7 @@ verwendet und eine Warnung protokolliert.
 | `nuget` | `%NAME%` in der erzeugten Konfiguration | Benutzername `cid` (NuGet verlangt einen) |
 | `trivy-db` | `TRIVY_USERNAME` / `TRIVY_PASSWORD` | nur `TRIVY_PASSWORD` |
 | `cid` | `curl`-Basic-Auth aus einer temporären Konfigurationsdatei (Modus 0600), nicht auf der Kommandozeile. GitHub übergibt die Variablen an den Step `Prepare Tooling`. | Benutzername `token` |
+| `cid-oci` | nicht unterstützt | nicht unterstützt |
 
 ### Container-Actions {#container-actions}
 
@@ -119,7 +127,7 @@ Mirrors des Steps außerdem im Feld `mirrors` der Action-Konfiguration (`GET /v1
 - **Gradle**: Konfiguriere `maven` und `gradle-plugins` zusammen. Das Plugin-Portal leitet einige Downloads auf Maven
   Central um, das blockiert ist, sobald `maven` gespiegelt wird.
 - **NuGet**: `--configfile` ersetzt die `nuget.config` des Projekts, zusätzliche Quellen darin werden also ignoriert.
-- **Noch nicht gespiegelt**: Helm- / OCI-Registries, Ansible Galaxy, Container-Images der Executors und die
+- **Noch nicht gespiegelt**: Helm- / OCI-Registries, Ansible Galaxy, Container-Images außerhalb des CID-Katalogs und die
   GPG-Schlüsselabfrage des Installationsskripts (keyserver.ubuntu.com).
 
 ### Caching (`app-server`) {#caching-app-server}

@@ -82,6 +82,13 @@ func buildStep(catalogAction catalog.Action, action catalog.WorkflowAction, id i
 
 	// registry mirrors, their credentials are passed to the job
 	network, stepMirrors := registrymirror.ApplyNetwork(catalogAction.Metadata.Access.Network, mirrors)
+	// executables may run as cid container images, their pull access is part of the global allow list
+	if m, ok := mirrors[actionsdk.RegistryCIDOCI]; ok && len(executableConstraints) > 0 {
+		if stepMirrors == nil {
+			stepMirrors = make(map[string]actionsdk.RegistryMirror)
+		}
+		stepMirrors[actionsdk.RegistryCIDOCI] = m
+	}
 	access.Network = NetworkHosts(network)
 	for _, variable := range registrymirror.CredentialVariables(stepMirrors) {
 		if !slices.ContainsFunc(access.Environment, func(e StepAccessEnv) bool { return e.Name == variable }) {

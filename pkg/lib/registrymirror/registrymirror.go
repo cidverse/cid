@@ -38,7 +38,9 @@ func Validate(mirrors map[string]actionsdk.RegistryMirror) error {
 			errs = append(errs, fmt.Errorf("mirror %q: url must not contain a query or fragment", registry))
 		}
 
-		if c := m.Credentials; c != nil {
+		if c := m.Credentials; c != nil && registry == actionsdk.RegistryCIDOCI {
+			errs = append(errs, fmt.Errorf("mirror %q: credentials are not supported, the images are pulled anonymously", registry))
+		} else if c != nil {
 			if c.Password == "" {
 				errs = append(errs, fmt.Errorf("mirror %q: credentials.password (variable name) is required", registry))
 			}

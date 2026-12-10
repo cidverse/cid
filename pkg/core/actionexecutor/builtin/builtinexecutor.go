@@ -10,6 +10,7 @@ import (
 	"github.com/cidverse/cid/pkg/builtin/builtinaction"
 	commonapi "github.com/cidverse/cid/pkg/common/api"
 	"github.com/cidverse/cid/pkg/common/command"
+	"github.com/cidverse/cid/pkg/common/executable"
 	"github.com/cidverse/cid/pkg/core/actionexecutor/api"
 	"github.com/cidverse/cid/pkg/core/catalog"
 	"github.com/cidverse/cid/pkg/core/config"
@@ -70,6 +71,7 @@ func (e Executor) Execute(ctx *commonapi.ActionExecutionContext, localState *sta
 	if err != nil {
 		log.Fatal().Err(err).Msg("failed to discover candidates")
 	}
+	executableCandidates = executable.WithImagePrefix(executableCandidates, registrymirror.CIDOCIPrefix, registrymirror.OCIPrefix(step.Mirrors, ctx.Env))
 
 	// actionConfig
 	actionConfig, err := json.Marshal(ctx.Config)

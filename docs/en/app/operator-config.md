@@ -68,6 +68,7 @@ A mirror **replaces** its upstream registry:
 | `nuget` | NuGet v3 feed, URL of `index.json` | api.nuget.org | `dotnet restore --configfile <file>`: the mirror is the only package source |
 | `trivy-db` | OCI registry prefix that holds `trivy-db`, `trivy-java-db`, `trivy-checks` | mirror.gcr.io | `TRIVY_DB_REPOSITORY`, `TRIVY_JAVA_DB_REPOSITORY`, `TRIVY_CHECKS_BUNDLE_REPOSITORY` (`<url host/path>/trivy-db` etc.) |
 | `cid` | Raw proxy of `https://github.com/cidverse/cid/releases/download/` | objects.githubusercontent.com, release-assets.githubusercontent.com (workflow allow list) | download base of the generated install script (`.cid/scripts/install.sh`, inlined by `app-server`). See below. |
+| `cid-oci` | OCI registry prefix holding the CID OCI artifacts (currently the container images) (e.g. `https://registry.example.com/cidverse`) | ghcr.io, pkg-containers.githubusercontent.com (workflow allow list) | the `ghcr.io/cidverse` prefix of the catalog's container executables is replaced at runtime. See below. |
 
 Notes:
 
@@ -79,6 +80,11 @@ Notes:
   pipelines. The mirror serves the GitHub release layout: `<url>/v<version>/linux_amd64` and `.asc`. The checksum and
   GPG signature are still verified, so the mirror does not need to be trusted. github.com stays in the allow list
   (GitHub platform host), only the release download hosts are replaced.
+- **cid-oci**: the container executables of the catalog (`ghcr.io/cidverse/<name>`) are pulled from
+  `<url host/path>/<name>`, with the same digest, so the mirror must serve the images unchanged. Without a mirror, jobs on
+  gitlab.com (`CI_SERVER_HOST`) pull from `registry.gitlab.com/cidverse/container-images` to stay on the platform; all
+  other jobs use ghcr.io. A configured mirror is the only source. Images are pulled anonymously, credentials are not
+  supported. ghcr.io leaves the workflow allow list, so steps that pull other ghcr.io images must declare it themselves.
 
 ### Credentials
 
@@ -98,6 +104,7 @@ from the logs. If a variable is not set, the mirror is used without authenticati
 | `nuget` | `%NAME%` in the generated config | username `cid` (NuGet requires one) |
 | `trivy-db` | `TRIVY_USERNAME` / `TRIVY_PASSWORD` | `TRIVY_PASSWORD` only |
 | `cid` | `curl` basic auth from a temporary config file (mode 0600), not on the command line. GitHub passes the variables to the `Prepare Tooling` step. | username `token` |
+| `cid-oci` | not supported | not supported |
 
 ### Container actions
 
@@ -114,7 +121,7 @@ the step's mirrors in the `mirrors` field of the action config (`GET /v1/job/con
 - **Gradle**: configure `maven` and `gradle-plugins` together. The plugin portal redirects some downloads to Maven
   Central, which is blocked once `maven` is mirrored.
 - **NuGet**: `--configfile` replaces the project's `nuget.config`, so additional sources there are ignored.
-- **Not mirrored yet**: Helm / OCI registries, Ansible Galaxy, container images of the executors, and the GPG key
+- **Not mirrored yet**: Helm / OCI registries, Ansible Galaxy, container images outside the CID catalog, and the GPG key
   lookup of the install script (keyserver.ubuntu.com).
 
 ### Caching (`app-server`)

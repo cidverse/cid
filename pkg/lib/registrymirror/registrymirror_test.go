@@ -184,7 +184,7 @@ func TestGradleWrapperCredentials(t *testing.T) {
 
 	content, err := os.ReadFile(filepath.Join(tempDir, GradleWrapperDir, "gradle.properties"))
 	require.NoError(t, err)
-	assert.Contains(t, string(content), "systemProp.gradle.wrapperUser=ci\n")
+	assert.Contains(t, string(content), "systemProp.gradle.wrapperUser=example-user\n")
 	assert.Contains(t, string(content), `systemProp.gradle.wrapperPassword=\ example\\\u00e4=\ud83d\ude00:x\n`+"\n")
 
 	username, readPassword := GradleWrapperCredentials(tempDir)

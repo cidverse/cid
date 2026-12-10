@@ -106,3 +106,16 @@ func TestBuildStepReplacesMirroredRegistries(t *testing.T) {
 	assert.Equal(t, map[string]actionsdk.RegistryMirror{actionsdk.RegistryGo: mirrors[actionsdk.RegistryGo]}, step.Mirrors)
 	assert.Equal(t, []StepAccessEnv{{Name: "EXAMPLE_PASSWORD", Secret: true}, {Name: "EXAMPLE_USER", Secret: true}}, step.Access.Environment)
 }
+
+func TestBuildStepAddsCIDImagesMirrorForExecutables(t *testing.T) {
+	catalogAction := catalog.Action{URI: "builtin://actions/syft-sbom"}
+	catalogAction.Metadata.Name = "syft-sbom"
+	mirrors := map[string]actionsdk.RegistryMirror{actionsdk.RegistryCIDOCI: {URL: "https://registry.example.com/cidverse"}}
+
+	step := buildStep(catalogAction, catalog.WorkflowAction{Stage: "build"}, 0, "syft-sbom", nil, "", nil, []actionsdk.ActionAccessExecutable{{Name: "syft"}}, mirrors)
+	assert.Equal(t, mirrors, step.Mirrors)
+	assert.Empty(t, step.Access.Network) // pull access is part of the global allow list
+
+	step = buildStep(catalogAction, catalog.WorkflowAction{Stage: "build"}, 0, "syft-sbom", nil, "", nil, nil, mirrors)
+	assert.Empty(t, step.Mirrors)
+}

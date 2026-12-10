@@ -20,9 +20,9 @@ var githubNetworkAllowList = []actionsdk.ActionAccessNetwork{
 	// cid release downloads (redirect targets of github.com), replaced by a cid mirror
 	{Host: "objects.githubusercontent.com:443", Registry: actionsdk.RegistryCID},
 	{Host: "release-assets.githubusercontent.com:443", Registry: actionsdk.RegistryCID},
-	// GitHub Container Registry
-	{Host: "ghcr.io:443"},
-	{Host: "pkg-containers.githubusercontent.com:443"},
+	// GitHub Container Registry (cid container images), replaced by a cid-oci mirror
+	{Host: "ghcr.io:443", Registry: actionsdk.RegistryCIDOCI},
+	{Host: "pkg-containers.githubusercontent.com:443", Registry: actionsdk.RegistryCIDOCI},
 }
 
 // githubWorkflowDependencyList contains the tools and GitHub Actions used by the generated GitHub workflows.
