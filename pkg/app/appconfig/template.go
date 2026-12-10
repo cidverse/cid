@@ -74,6 +74,7 @@ func GenerateWorkflowData(cidContext *context.CIDContext, taskContext taskcommon
 		Environments: environments,
 		PinVersions:  false,
 		WorkflowType: wfConfig.Type,
+		Mirrors:      conf.Mirrors,
 	})
 	if err != nil {
 		return WorkflowData{}, err

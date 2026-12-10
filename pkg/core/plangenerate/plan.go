@@ -28,6 +28,8 @@ type GeneratePlanRequest struct {
 	Variables    []api.CIVariable                    `json:"variables"`
 	Environments map[string]appcommon.VCSEnvironment `json:"environments"`
 	WorkflowType string                              `json:"workflow_type"`
+	// Mirrors replace upstream package registries (operator settings), see registrymirror.ApplyNetwork
+	Mirrors map[string]actionsdk.RegistryMirror `json:"mirrors,omitempty"`
 }
 
 func GeneratePlan(request GeneratePlanRequest) (Plan, error) {
@@ -39,6 +41,7 @@ func GeneratePlan(request GeneratePlanRequest) (Plan, error) {
 		VCSVariables:    request.Variables,
 		VCSEnvironments: request.Environments,
 		Modules:         request.Modules,
+		Mirrors:         request.Mirrors,
 	}
 	ruleContext := rules.GetRuleContext(request.Env)
 	ruleContext["CID_WORKFLOW_TYPE"] = request.WorkflowType
@@ -198,14 +201,14 @@ func generateFlatExecutionPlan(context PlanContext, actions []catalog.WorkflowAc
 
 			// check if the action rules match, if not check again for each environment
 			if rules.AnyRuleMatches(catalogAction.Metadata.Rules, ruleContext) && rules.AnyRuleMatches(action.Rules, ruleContext) {
-				steps = append(steps, buildStep(catalogAction, action, len(steps), catalogAction.Metadata.Name, nil, "", stepEnv, executableConstraints))
+				steps = append(steps, buildStep(catalogAction, action, len(steps), catalogAction.Metadata.Name, nil, "", stepEnv, executableConstraints, context.Mirrors))
 			} else {
 				for _, env := range context.VCSEnvironments {
 					envStepEnv := projectEnvironmentEnv(ctx.Env, context.VCSVariables, env)
 					envRuleContext := rules.GetProjectRuleContext(envStepEnv, ctx.Modules)
 					envRuleContext["CID_WORKFLOW_TYPE"] = workflowType
 					if rules.AnyRuleMatches(catalogAction.Metadata.Rules, envRuleContext) && rules.AnyRuleMatches(action.Rules, envRuleContext) {
-						steps = append(steps, buildStep(catalogAction, action, len(steps), catalogAction.Metadata.Name, nil, env.Env.Name, envStepEnv, executableConstraints))
+						steps = append(steps, buildStep(catalogAction, action, len(steps), catalogAction.Metadata.Name, nil, env.Env.Name, envStepEnv, executableConstraints, context.Mirrors))
 					} else {
 						log.Debug().Str("action", action.ID).Str("environment", env.Env.Name).Msg("action skipped by environment filter")
 					}
@@ -220,14 +223,14 @@ func generateFlatExecutionPlan(context PlanContext, actions []catalog.WorkflowAc
 
 				// check if the action rules match, if not check again for each environment
 				if rules.AnyRuleMatches(catalogAction.Metadata.Rules, ruleContext) && rules.AnyRuleMatches(action.Rules, ruleContext) {
-					steps = append(steps, buildStep(catalogAction, action, len(steps), catalogAction.Metadata.Name, &moduleRef, "", stepEnv, executableConstraints))
+					steps = append(steps, buildStep(catalogAction, action, len(steps), catalogAction.Metadata.Name, &moduleRef, "", stepEnv, executableConstraints, context.Mirrors))
 				} else {
 					for _, env := range context.VCSEnvironments {
 						envStepEnv := projectEnvironmentEnv(ctx.Env, context.VCSVariables, env)
 						envRuleContext := rules.GetModuleRuleContext(envStepEnv, &moduleRef)
 						envRuleContext["CID_WORKFLOW_TYPE"] = workflowType
 						if rules.AnyRuleMatches(catalogAction.Metadata.Rules, envRuleContext) && rules.AnyRuleMatches(action.Rules, envRuleContext) {
-							steps = append(steps, buildStep(catalogAction, action, len(steps), catalogAction.Metadata.Name, &moduleRef, env.Env.Name, envStepEnv, executableConstraints))
+							steps = append(steps, buildStep(catalogAction, action, len(steps), catalogAction.Metadata.Name, &moduleRef, env.Env.Name, envStepEnv, executableConstraints, context.Mirrors))
 						} else {
 							log.Debug().Str("action", action.ID).Str("environment", env.Env.Name).Msg("action skipped by environment filter")
 						}

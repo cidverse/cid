@@ -12,6 +12,7 @@ import (
 
 	"github.com/cidverse/cid/pkg/app/appconfig"
 	"github.com/cidverse/cid/pkg/app/appserver"
+	"github.com/cidverse/cid/pkg/core/settings"
 	"github.com/cidverse/cid/pkg/lib/storage"
 	"github.com/cidverse/go-vcsapp/pkg/vcsapp"
 	"github.com/spf13/cobra"
@@ -23,6 +24,7 @@ func ServerCmd() *cobra.Command {
 	var repositoryCacheTTL time.Duration
 	var shutdownTimeout time.Duration
 	var renderFailureTTL time.Duration
+	var configFile string
 
 	cmd := &cobra.Command{
 		Use:     "app-server",
@@ -39,6 +41,11 @@ func ServerCmd() *cobra.Command {
 				envDuration(cmd, "render-failure-ttl", envRenderFailureTTL, &renderFailureTTL, true),
 			); err != nil {
 				slog.Error("Invalid server configuration", "err", err)
+				os.Exit(1)
+			}
+			cfgSettings, err := settings.Load(configFile)
+			if err != nil {
+				slog.Error("Failed to load config", "err", err)
 				os.Exit(1)
 			}
 
@@ -83,6 +90,7 @@ func ServerCmd() *cobra.Command {
 				ShutdownTimeout:      shutdownTimeout,
 				RenderFailureTTL:     renderFailureTTL,
 				RunnerTags:           appconfig.RunnerTagsFromEnviron(os.Environ()),
+				Settings:             cfgSettings,
 			}
 			srv := appserver.NewServer(cfg)
 			if err = srv.ListenAndServe(); err != nil {
@@ -92,6 +100,7 @@ func ServerCmd() *cobra.Command {
 		},
 	}
 
+	cmd.Flags().StringVar(&configFile, "config", "", "operator configuration file (yaml), e.g. registry mirrors; part of the pipeline cache key")
 	cmd.Flags().DurationVar(&renderTimeout, "render-timeout", appserver.DefaultRenderTimeout, "max time a request waits for its pipeline, keep below GitLab's 30s include limit; a timed-out render keeps running and populates the cache [env: "+envRenderTimeout+"]")
 	cmd.Flags().IntVar(&maxConcurrentRenders, "max-concurrent-renders", appserver.DefaultMaxConcurrentRenders, "max number of pipelines rendered in parallel (cache hits are not limited) [env: "+envMaxConcurrentRenders+"]")
 	cmd.Flags().DurationVar(&repositoryCacheTTL, "repository-cache-ttl", appserver.DefaultRepositoryCacheTTL, "how long repository lookups (metadata and access checks) are reused before asking the platform again, negative disables the cache [env: "+envRepositoryCacheTTL+"]")

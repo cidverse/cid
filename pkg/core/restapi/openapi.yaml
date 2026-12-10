@@ -569,6 +569,29 @@ components:
           example: 1000
         config:
           $ref: '#/components/schemas/ConfigMap'
+        mirrors:
+          type: object
+          description: "registry mirrors that replace the upstream registries of the step, keyed by registry type (maven, gradle-plugins, gradle-distributions, npm, pypi, go, go-sumdb, cargo, nuget, trivy-db)"
+          additionalProperties:
+            $ref: '#/components/schemas/RegistryMirror'
+    RegistryMirror:
+      title: RegistryMirror
+      type: object
+      properties:
+        url:
+          type: string
+          description: mirror url
+          example: https://nexus.example.com/repository/maven-public/
+        credentials:
+          type: object
+          description: names of the environment variables holding the credentials (never the values)
+          properties:
+            username:
+              type: string
+              example: NEXUS_USER
+            password:
+              type: string
+              example: NEXUS_TOKEN
     LogMap:
       title: LogMap
       type: object

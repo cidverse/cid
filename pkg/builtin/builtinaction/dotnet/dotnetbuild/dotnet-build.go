@@ -62,9 +62,15 @@ func (a Action) Execute() (err error) {
 		return err
 	}
 
+	// registry mirror
+	mirrorArgs, err := dotnetcommon.MirrorArgs(a.Sdk, d.Config)
+	if err != nil {
+		return err
+	}
+
 	// restore
 	cmdResult, err := a.Sdk.ExecuteCommandV1(actionsdk.ExecuteCommandV1Request{
-		Command: `dotnet restore`,
+		Command: `dotnet restore` + mirrorArgs,
 		WorkDir: d.Module.ModuleDir,
 	})
 	if err != nil {

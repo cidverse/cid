@@ -26,7 +26,7 @@ func TestBuildStepIncludesModuleRepositories(t *testing.T) {
 		},
 	}
 
-	step := buildStep(catalogAction, catalog.WorkflowAction{Stage: "build"}, 0, "go-build", module, "", nil, nil)
+	step := buildStep(catalogAction, catalog.WorkflowAction{Stage: "build"}, 0, "go-build", module, "", nil, nil, nil)
 
 	assert.Equal(t, StepAccessNetwork{"proxy.golang.org:443", "git.example.com:22", "repo.example.com:8443"}, step.Access.Network)
 	assert.Equal(t, []actionsdk.ActionAccessNetwork{{Host: "proxy.golang.org:443"}}, actionNetwork, "action metadata must not be modified")
@@ -54,7 +54,7 @@ func TestBuildStepIncludesNetworkURLEnv(t *testing.T) {
 		"OTHER_URL":               "https://other.example.com",
 	}
 
-	step := buildStep(catalogAction, catalog.WorkflowAction{Stage: "publish"}, 0, "gradle-publish", nil, "", env, nil)
+	step := buildStep(catalogAction, catalog.WorkflowAction{Stage: "publish"}, 0, "gradle-publish", nil, "", env, nil, nil)
 
 	assert.Equal(t, StepAccessNetwork{"central.sonatype.com:443", "nexus.example.com:443", "10.0.0.5:8081"}, step.Access.Network)
 }
@@ -77,4 +77,32 @@ func TestURLHostAndPort(t *testing.T) {
 		assert.Equal(t, "", urlHostAndPort(value), value)
 	}
 	assert.Equal(t, "", urlHostAndPort(""))
+}
+
+func TestBuildStepReplacesMirroredRegistries(t *testing.T) {
+	catalogAction := catalog.Action{URI: "builtin://actions/go-build"}
+	catalogAction.Metadata.Name = "go-build"
+	catalogAction.Metadata.Access.Network = []actionsdk.ActionAccessNetwork{
+		{Host: "proxy.golang.org:443", HTTPRules: actionsdk.HTTPReadOnly(), Registry: actionsdk.RegistryGo},
+		{Host: "sum.golang.org:443", Registry: actionsdk.RegistryGoSumDB},
+	}
+	catalogAction.Metadata.Access.Environment = []actionsdk.ActionAccessEnv{{Name: "EXAMPLE_PASSWORD", Secret: true}}
+	module := &analyzerapi.ProjectModule{
+		ID:            "github.com/example/project",
+		Name:          "project",
+		RootDirectory: "/project",
+		Directory:     "/project",
+		Repositories:  []analyzerapi.ProjectRepository{analyzerapi.RepositoryGoProxy},
+	}
+	mirrors := map[string]actionsdk.RegistryMirror{
+		actionsdk.RegistryGo:    {URL: "https://nexus.example.com/repository/go/", Credentials: &actionsdk.RegistryMirrorCredentials{Username: "EXAMPLE_USER", Password: "EXAMPLE_PASSWORD"}},
+		actionsdk.RegistryMaven: {URL: "https://nexus.example.com/repository/maven/"},
+	}
+
+	step := buildStep(catalogAction, catalog.WorkflowAction{Stage: "build"}, 0, "go-build", module, "", nil, nil, mirrors)
+
+	// the go proxy (also declared by the module) is replaced by the read-only mirror, the sumdb has no mirror
+	assert.Equal(t, StepAccessNetwork{"sum.golang.org:443", "http://nexus.example.com:443|GET,HEAD"}, step.Access.Network)
+	assert.Equal(t, map[string]actionsdk.RegistryMirror{actionsdk.RegistryGo: mirrors[actionsdk.RegistryGo]}, step.Mirrors)
+	assert.Equal(t, []StepAccessEnv{{Name: "EXAMPLE_PASSWORD", Secret: true}, {Name: "EXAMPLE_USER", Secret: true}}, step.Access.Environment)
 }

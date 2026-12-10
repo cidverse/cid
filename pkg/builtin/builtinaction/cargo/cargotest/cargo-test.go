@@ -86,10 +86,16 @@ func (a Action) Execute() (err error) {
 		return fmt.Errorf("error writing nextest config %s: %w", configFile, err)
 	}
 
+	// registry mirror
+	mirrorArgs, err := cargocommon.MirrorArgs(a.Sdk, d.Config)
+	if err != nil {
+		return err
+	}
+
 	// test
 	targetDir := cargocommon.TargetDir(d.Module.ModuleDir)
 	cmdResult, err := a.Sdk.ExecuteCommandV1(actionsdk.ExecuteCommandV1Request{
-		Command: fmt.Sprintf(`cargo nextest run --profile=ci --tool-config-file ci:%s --target-dir %q`, configFile, targetDir),
+		Command: fmt.Sprintf(`cargo nextest run%s --profile=ci --tool-config-file ci:%s --target-dir %q`, mirrorArgs, configFile, targetDir),
 		WorkDir: d.Module.ModuleDir,
 	})
 	if err != nil {

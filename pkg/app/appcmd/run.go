@@ -10,6 +10,7 @@ import (
 	"github.com/cidverse/cid/pkg/app/appconfig"
 	"github.com/cidverse/cid/pkg/app/appcore"
 	"github.com/cidverse/cid/pkg/app/appmergerequest"
+	"github.com/cidverse/cid/pkg/core/settings"
 	"github.com/cidverse/go-vcsapp/pkg/platform/api"
 	"github.com/cidverse/go-vcsapp/pkg/vcsapp"
 	"github.com/spf13/cobra"
@@ -30,6 +31,12 @@ func RunCmd() *cobra.Command {
 				slog.Error("Invalid --egress-filter, allowed: off, audit, block", "value", egressFilter)
 				os.Exit(1)
 			}
+			configFile, _ := cmd.Flags().GetString("config")
+			cfg, err := settings.Load(configFile)
+			if err != nil {
+				slog.Error("Failed to load config", "err", err)
+				os.Exit(1)
+			}
 
 			// platform
 			platform, err := vcsapp.GetPlatformFromEnvironment()
@@ -48,6 +55,7 @@ func RunCmd() *cobra.Command {
 				AutoMergeAfter: autoMergeAfter,
 
 				EgressFilter: egressFilter,
+				Settings:     cfg,
 			}
 
 			var repoFilter *regexp.Regexp
@@ -103,6 +111,7 @@ func RunCmd() *cobra.Command {
 
 	cmd.Flags().StringP("channel", "c", "", "Channel")
 	cmd.Flags().StringP("expr", "e", "", "Regex expression to filter repositories, matched against <namespace>/<name>")
+	cmd.Flags().String("config", "", "operator configuration file (yaml), e.g. registry mirrors")
 	cmd.Flags().String("egress-filter", os.Getenv("CID_EGRESS_FILTER"), "experimental: enable the builtin egress filter in generated GitLab pipelines (podman runtime) - allowed: off, audit, block; projects can override it with the CID_EGRESS_FILTER variable [env: CID_EGRESS_FILTER]")
 
 	return cmd

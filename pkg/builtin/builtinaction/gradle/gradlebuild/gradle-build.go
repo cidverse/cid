@@ -90,7 +90,7 @@ func (a Action) Execute() (err error) {
 
 	// verify gradle wrapper
 	if cfg.WrapperVerification {
-		err = gradlecommon.VerifyGradleWrapper(d.Module.ModuleDir)
+		err = gradlecommon.VerifyGradleWrapper(d.Module.ModuleDir, d.Config)
 		if err != nil {
 			return err
 		}
@@ -104,6 +104,10 @@ func (a Action) Execute() (err error) {
 	gradleWrapperJar := actionsdk.JoinPath(d.Module.ModuleDir, "gradle", "wrapper", "gradle-wrapper.jar")
 	if !a.Sdk.FileExistsV1(gradleWrapperJar) {
 		return fmt.Errorf("gradle wrapper jar not found at %s", gradleWrapperJar)
+	}
+	gradleWrapperJar, err = gradlecommon.MirrorWrapper(a.Sdk, d.Config, gradleWrapperJar)
+	if err != nil {
+		return err
 	}
 
 	// run the dist task, the init script registers it (depends on assemble) if the project doesn't define it
@@ -121,6 +125,13 @@ func (a Action) Execute() (err error) {
 		`--console=plain`,
 		`--stacktrace`,
 	}
+
+	// registry mirrors
+	mirrorArgs, err := gradlecommon.MirrorArgs(a.Sdk, d.Config)
+	if err != nil {
+		return err
+	}
+	buildArgs = append(buildArgs, mirrorArgs...)
 	cmdResult, err := a.Sdk.ExecuteCommandV1(actionsdk.ExecuteCommandV1Request{
 		Command: gradlecommon.GradleWrapperCommand(strings.Join(buildArgs, " "), gradleWrapperJar),
 		WorkDir: d.Module.ModuleDir,

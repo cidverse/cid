@@ -271,7 +271,7 @@ func (a Action) Execute() (err error) {
 
 	// verify gradle wrapper
 	if cfg.WrapperVerification {
-		err = gradlecommon.VerifyGradleWrapper(d.Module.ModuleDir)
+		err = gradlecommon.VerifyGradleWrapper(d.Module.ModuleDir, d.Config)
 		if err != nil {
 			return err
 		}
@@ -285,6 +285,10 @@ func (a Action) Execute() (err error) {
 	gradleWrapperJar := actionsdk.JoinPath(d.Module.ModuleDir, "gradle", "wrapper", "gradle-wrapper.jar")
 	if !a.Sdk.FileExistsV1(gradleWrapperJar) {
 		return fmt.Errorf("gradle wrapper jar not found at %s", gradleWrapperJar)
+	}
+	gradleWrapperJar, err = gradlecommon.MirrorWrapper(a.Sdk, d.Config, gradleWrapperJar)
+	if err != nil {
+		return err
 	}
 
 	// TODO: run "gradle tasks --all" and check if the "publish" task is available?
@@ -380,6 +384,13 @@ func (a Action) Execute() (err error) {
 			}
 		}
 	}
+
+	// registry mirrors
+	mirrorArgs, err := gradlecommon.MirrorArgs(a.Sdk, d.Config)
+	if err != nil {
+		return err
+	}
+	publishArgs = append(publishArgs, mirrorArgs...)
 
 	cmdResult, err := a.Sdk.ExecuteCommandV1(actionsdk.ExecuteCommandV1Request{
 		Command: gradlecommon.GradleWrapperCommand(strings.Join(publishArgs, " "), gradleWrapperJar),

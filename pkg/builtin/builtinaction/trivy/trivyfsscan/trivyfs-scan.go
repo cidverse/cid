@@ -42,6 +42,7 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 				{
 					Host:      "mirror.gcr.io:443", // vulnerability / java / checks databases (oci pull)
 					HTTPRules: actionsdk.HTTPReadOnly(),
+					Registry:  actionsdk.RegistryTrivyDB,
 				},
 			},
 			Resources: []actionsdk.ActionAccessResource{

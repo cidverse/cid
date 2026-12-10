@@ -8,8 +8,8 @@ import "github.com/cidverse/cid/pkg/core/actionsdk"
 
 // NetworkPyPI is read-only access to PyPI (pip / uv / poetry): simple + json api, package files
 var NetworkPyPI = []actionsdk.ActionAccessNetwork{
-	{Host: "pypi.org:443", HTTPRules: actionsdk.HTTPReadOnly("/simple/**", "/pypi/**")},
-	{Host: "files.pythonhosted.org:443", HTTPRules: actionsdk.HTTPReadOnly("/packages/**")},
+	{Host: "pypi.org:443", HTTPRules: actionsdk.HTTPReadOnly("/simple/**", "/pypi/**"), Registry: actionsdk.RegistryPyPI},
+	{Host: "files.pythonhosted.org:443", HTTPRules: actionsdk.HTTPReadOnly("/packages/**"), Registry: actionsdk.RegistryPyPI},
 }
 
 // npmRegistryRules allow downloads and the audit endpoints (`npm install` posts the dependency tree to
@@ -21,6 +21,16 @@ var npmRegistryRules = append(
 
 // NetworkNpm is read-only access to the npm registry (npm / yarn / pnpm)
 var NetworkNpm = []actionsdk.ActionAccessNetwork{
-	{Host: "registry.npmjs.org:443", HTTPRules: npmRegistryRules},
-	{Host: "registry.yarnpkg.com:443", HTTPRules: npmRegistryRules},
+	{Host: "registry.npmjs.org:443", HTTPRules: npmRegistryRules, Registry: actionsdk.RegistryNpm},
+	{Host: "registry.yarnpkg.com:443", HTTPRules: npmRegistryRules, Registry: actionsdk.RegistryNpm},
+}
+
+// WithoutRegistry untags the entries, for tools that can't use a registry mirror
+func WithoutRegistry(network []actionsdk.ActionAccessNetwork) []actionsdk.ActionAccessNetwork {
+	result := make([]actionsdk.ActionAccessNetwork, len(network))
+	for i, n := range network {
+		n.Registry = ""
+		result[i] = n
+	}
+	return result
 }

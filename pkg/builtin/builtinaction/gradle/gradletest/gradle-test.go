@@ -104,7 +104,7 @@ func (a Action) Execute() (err error) {
 
 	// verify gradle wrapper
 	if cfg.WrapperVerification {
-		err = gradlecommon.VerifyGradleWrapper(d.Module.ModuleDir)
+		err = gradlecommon.VerifyGradleWrapper(d.Module.ModuleDir, d.Config)
 		if err != nil {
 			return err
 		}
@@ -119,6 +119,10 @@ func (a Action) Execute() (err error) {
 	if !a.Sdk.FileExistsV1(gradleWrapperJar) {
 		return fmt.Errorf("gradle wrapper jar not found at %s", gradleWrapperJar)
 	}
+	gradleWrapperJar, err = gradlecommon.MirrorWrapper(a.Sdk, d.Config, gradleWrapperJar)
+	if err != nil {
+		return err
+	}
 
 	testArgs := []string{
 		fmt.Sprintf(`-Pversion=%q`, cfg.MavenVersion),
@@ -128,6 +132,13 @@ func (a Action) Execute() (err error) {
 		`--console=plain`,
 		`--stacktrace`,
 	}
+
+	// registry mirrors
+	mirrorArgs, err := gradlecommon.MirrorArgs(a.Sdk, d.Config)
+	if err != nil {
+		return err
+	}
+	testArgs = append(testArgs, mirrorArgs...)
 	testResult, err := a.Sdk.ExecuteCommandV1(actionsdk.ExecuteCommandV1Request{
 		Command: gradlecommon.GradleWrapperCommand(strings.Join(testArgs, " "), gradleWrapperJar),
 		WorkDir: d.Module.ModuleDir,

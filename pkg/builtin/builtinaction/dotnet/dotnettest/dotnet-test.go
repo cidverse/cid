@@ -83,9 +83,15 @@ func (a Action) Execute() (err error) {
 	// all reports are written into a dedicated results directory, to support multiple test projects
 	resultsDir := actionsdk.JoinPath(d.Config.TempDir, "dotnet-test")
 
+	// registry mirror
+	mirrorArgs, err := dotnetcommon.MirrorArgs(a.Sdk, d.Config)
+	if err != nil {
+		return err
+	}
+
 	// restore
 	cmdResult, err := a.Sdk.ExecuteCommandV1(actionsdk.ExecuteCommandV1Request{
-		Command: `dotnet restore`,
+		Command: `dotnet restore` + mirrorArgs,
 		WorkDir: d.Module.ModuleDir,
 	})
 	if err != nil {

@@ -59,6 +59,8 @@ type ConfigV1Response struct {
 	HostUserName string            `json:"host_user_name,omitempty"`
 	HostGroupId  string            `json:"host_group_id,omitempty"`
 	Config       string            `json:"config,omitempty"`
+
+	Mirrors map[string]RegistryMirror `json:"mirrors,omitempty"`
 }
 
 type ProjectExecutionContextV1Response struct {

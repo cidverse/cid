@@ -35,7 +35,7 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 					Name: "poetry",
 				},
 			},
-			Network: common.NetworkPyPI,
+			Network: common.WithoutRegistry(common.NetworkPyPI), // poetry can't use a registry mirror
 		},
 	}
 }

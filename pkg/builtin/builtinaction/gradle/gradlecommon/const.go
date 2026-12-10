@@ -4,16 +4,16 @@ import "github.com/cidverse/cid/pkg/core/actionsdk"
 
 var (
 	NetworkJvm = []actionsdk.ActionAccessNetwork{
-		{Host: "repo.maven.apache.org:443"},
-		{Host: "repo1.maven.org:443"},
+		{Host: "repo.maven.apache.org:443", Registry: actionsdk.RegistryMaven},
+		{Host: "repo1.maven.org:443", Registry: actionsdk.RegistryMaven},
 		{Host: "kotlinlang.org:443"},
 	}
 
 	NetworkGradle = []actionsdk.ActionAccessNetwork{
-		{Host: "plugins.gradle.org:443"},
-		{Host: "plugins-artifacts.gradle.org:443"},
-		{Host: "services.gradle.org:443"}, // gradle wrapper checksum verification
-		{Host: "downloads.gradle.org:443"},
+		{Host: "plugins.gradle.org:443", Registry: actionsdk.RegistryGradlePlugins},
+		{Host: "plugins-artifacts.gradle.org:443", Registry: actionsdk.RegistryGradlePlugins},
+		{Host: "services.gradle.org:443", Registry: actionsdk.RegistryGradleDists}, // wrapper download + checksum verification
+		{Host: "downloads.gradle.org:443", Registry: actionsdk.RegistryGradleDists},
 		{Host: "jcenter.bintray.com:443"},
 	}
 

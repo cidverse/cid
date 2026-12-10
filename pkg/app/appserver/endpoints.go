@@ -18,6 +18,7 @@ import (
 	"github.com/cidverse/cid/pkg/app/appcore"
 	"github.com/cidverse/cid/pkg/app/apptask"
 	"github.com/cidverse/cid/pkg/constants"
+	"github.com/cidverse/cid/pkg/core/settings"
 	"github.com/cidverse/go-vcsapp/pkg/platform/api"
 	"github.com/labstack/echo/v5"
 	"github.com/minio/minio-go/v7"
@@ -105,7 +106,7 @@ func (s *Server) resolvePipeline(c *echo.Context, projectId int64) (*PipelineArt
 		return nil, newPipelineError(http.StatusBadGateway, "failed to look up repository, retry later")
 	}
 	branch := repo.DefaultBranch
-	key := cacheKey(constants.Version, repoInstance(repo, s.cfg.Platform), projectId, branch)
+	key := cacheKey(cacheVersion(constants.Version, s.cfg.Settings), repoInstance(repo, s.cfg.Platform), projectId, branch)
 
 	// concurrent requests for the same key share one in-flight lookup/render; each request waits at most RenderTimeout.
 	// A timed-out render keeps running and still populates the cache, so a retry is served from cache.
@@ -216,7 +217,7 @@ func (s *Server) processRepository(repo api.Repository, branch string) (result a
 	platform := s.cfg.Platform
 	slog.With("namespace", repo.Namespace).With("repo", repo.Name).With("branch", branch).With("platform", platform.Name()).Info("rendering pipeline")
 	// dry-run: never commit; self-contained: the pipeline is served via include:remote, so it must not depend on .cid/ files
-	result, err = appcore.ProcessRepository(platform, repo, appcore.ProcessOptions{DryRun: true, SelfContained: true, RunnerTags: s.cfg.RunnerTags})
+	result, err = appcore.ProcessRepository(platform, repo, appcore.ProcessOptions{DryRun: true, SelfContained: true, RunnerTags: s.cfg.RunnerTags, Settings: s.cfg.Settings})
 	if err != nil {
 		return result, fmt.Errorf("failed to process repository: %w", err)
 	}
@@ -257,6 +258,14 @@ func cacheKey(version string, instance string, projectId int64, branch string) s
 		strconv.FormatInt(projectId, 10),
 		url.PathEscape(branch),
 	}, "/")
+}
+
+// cacheVersion returns <version>[+<settings fingerprint>], so a changed config file doesn't serve stale pipelines
+func cacheVersion(version string, cfg settings.Settings) string {
+	if fingerprint := cfg.Fingerprint(); fingerprint != "" {
+		return version + "+" + fingerprint
+	}
+	return version
 }
 
 // repoInstance returns the id of the repository's platform instance (slugified hostname, e.g. gitlab-com), falling back to the platform slug.

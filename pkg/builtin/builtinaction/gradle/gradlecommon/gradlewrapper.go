@@ -9,11 +9,13 @@ import (
 
 	"github.com/cidverse/cid/pkg/core/actionsdk"
 	"github.com/cidverse/cid/pkg/lib/hash"
+	"github.com/cidverse/cid/pkg/lib/registrymirror"
 
 	"github.com/cidverse/cidverseutils/filesystem"
 )
 
-func VerifyGradleWrapper(moduleDir string) error {
+// VerifyGradleWrapper checks the wrapper jar and distribution checksum against the official gradle checksums
+func VerifyGradleWrapper(moduleDir string, cfg *actionsdk.ConfigV1Response) error {
 	wrapperJar := actionsdk.JoinPath(moduleDir, "gradle", "wrapper", "gradle-wrapper.jar")
 	wrapperProperties := actionsdk.JoinPath(moduleDir, "gradle", "wrapper", "gradle-wrapper.properties")
 
@@ -39,7 +41,7 @@ func VerifyGradleWrapper(moduleDir string) error {
 	if version == "" {
 		return fmt.Errorf("failed to parse gradle version from distributionUrl: %s", props["distributionUrl"])
 	}
-	release, err := FindGradleRelease(version)
+	release, err := FindGradleRelease(version, distributionMirror(cfg))
 	if err != nil {
 		return fmt.Errorf("failed to find gradle release for version %s: %w", version, err)
 	}
@@ -59,6 +61,19 @@ func VerifyGradleWrapper(moduleDir string) error {
 	}
 
 	return nil
+}
+
+// distributionMirror returns the gradle-distributions mirror with the credentials written by the executor, nil without mirror
+func distributionMirror(cfg *actionsdk.ConfigV1Response) *DistributionMirror {
+	if cfg == nil {
+		return nil
+	}
+	m := registrymirror.Get(cfg.Mirrors, actionsdk.RegistryGradleDists)
+	if m == nil {
+		return nil
+	}
+	username, password := registrymirror.GradleWrapperCredentials(cfg.TempDir)
+	return &DistributionMirror{Mirror: *m, Username: username, Password: password}
 }
 
 func ParseGradleWrapperProperties(filePath string) (map[string]string, error) {

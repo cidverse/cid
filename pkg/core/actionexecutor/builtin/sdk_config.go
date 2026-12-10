@@ -32,6 +32,7 @@ func (sdk ActionSDK) ConfigV1() (*actionsdk.ConfigV1Response, error) {
 		HostUserName: currentUser.Username,
 		HostGroupId:  currentUser.Gid,
 		Config:       sdk.ActionConfig,
+		Mirrors:      sdk.Step.Mirrors,
 	}, nil
 }
 

@@ -80,6 +80,7 @@ type ActionAccessNetwork struct {
 	Type       string                        `json:"type,omitempty"`       // "" (tls sni / http host verified), "tcp" (raw relay) or "http" (request inspection, https is terminated with the egress inspection ca)
 	HTTPRules  []ActionAccessNetworkHTTPRule `json:"httpRules,omitempty"`  // allowed requests (implies type http), everything else is denied; none = every request
 	AllowedIPs []string                      `json:"allowedIPs,omitempty"` // addresses / cidrs the host may resolve to, incl. private ranges
+	Registry   string                        `json:"registry,omitempty"`   // registry type, replaced by its mirror if configured
 }
 
 // ActionAccessNetworkHTTPRule allows http requests by method and path (empty = any). In paths `*` matches within one

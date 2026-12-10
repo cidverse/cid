@@ -5,12 +5,14 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"os"
 	"os/exec"
 	"path"
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strconv"
 	"sync"
 	"time"
@@ -27,6 +29,7 @@ import (
 	"github.com/cidverse/cid/pkg/core/plangenerate"
 	"github.com/cidverse/cid/pkg/core/restapi"
 	"github.com/cidverse/cid/pkg/egress/hardening"
+	"github.com/cidverse/cid/pkg/lib/registrymirror"
 	"github.com/cidverse/cid/pkg/util"
 	"github.com/cidverse/cidverseutils/ci"
 	"github.com/cidverse/cidverseutils/containerruntime"
@@ -106,6 +109,15 @@ func (e Executor) Execute(ctx *commonapi.ActionExecutionContext, localState *sta
 		log.Fatal().Err(err).Msg("failed to marshal action config")
 	}
 
+	// registry mirrors
+	mirrorCommand, err := registrymirror.CommandEnv(step.Mirrors, ctx.Env, tempDir)
+	if err != nil {
+		return fmt.Errorf("failed to configure registry mirrors: %w", err)
+	}
+	for _, s := range mirrorCommand.Secrets {
+		util.ProtectSecret(s)
+	}
+
 	// listen
 	apiEngine := restapi.Setup(&restapi.APIConfig{
 		SDKClient: builtin.ActionSDK{
@@ -119,6 +131,7 @@ func (e Executor) Execute(ctx *commonapi.ActionExecutionContext, localState *sta
 			NCI:                  ctx.NCI,
 			Env:                  ctx.Env,
 			ActionEnv:            ctx.ActionEnv,
+			MirrorEnv:            mirrorCommand.Env,
 			ActionConfig:         string(actionConfig),
 			State:                localState,
 			TempDir:              tempDir,
@@ -174,6 +187,11 @@ func (e Executor) Execute(ctx *commonapi.ActionExecutionContext, localState *sta
 		containerExec.AddEnvironmentVariable("CID_API_SOCKET", constants.SocketPathInContainer)
 	}
 	containerExec.AddEnvironmentVariable("CID_API_SECRET", secret)
+
+	// registry mirrors, for tools the action runs itself
+	for _, k := range slices.Sorted(maps.Keys(mirrorCommand.Env)) {
+		containerExec.AddEnvironmentVariable(k, mirrorCommand.Env[k])
+	}
 
 	// enterprise (proxy, ca-certs)
 	containerExec.AutoProxyConfiguration()

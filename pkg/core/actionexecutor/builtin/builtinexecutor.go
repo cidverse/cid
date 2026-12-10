@@ -14,6 +14,7 @@ import (
 	"github.com/cidverse/cid/pkg/core/catalog"
 	"github.com/cidverse/cid/pkg/core/config"
 	"github.com/cidverse/cid/pkg/core/plangenerate"
+	"github.com/cidverse/cid/pkg/lib/registrymirror"
 	"github.com/cidverse/cid/pkg/util"
 	"github.com/rs/zerolog/log"
 )
@@ -76,6 +77,15 @@ func (e Executor) Execute(ctx *commonapi.ActionExecutionContext, localState *sta
 		log.Fatal().Err(err).Msg("failed to marshal action config")
 	}
 
+	// registry mirrors
+	mirrorCommand, err := registrymirror.CommandEnv(step.Mirrors, ctx.Env, tempDir)
+	if err != nil {
+		return fmt.Errorf("failed to configure registry mirrors: %w", err)
+	}
+	for _, secret := range mirrorCommand.Secrets {
+		util.ProtectSecret(secret)
+	}
+
 	// sdk client
 	sdkClient := ActionSDK{
 		BuildID:              buildID,
@@ -88,6 +98,7 @@ func (e Executor) Execute(ctx *commonapi.ActionExecutionContext, localState *sta
 		NCI:                  ctx.NCI,
 		Env:                  ctx.Env,
 		ActionEnv:            ctx.ActionEnv,
+		MirrorEnv:            mirrorCommand.Env,
 		ActionConfig:         string(actionConfig),
 		State:                localState,
 		TempDir:              tempDir,

@@ -107,12 +107,18 @@ func (a Action) Execute() (err error) {
 		return fmt.Errorf("error parsing cargo.toml: %v", err)
 	}
 
+	// registry mirror
+	mirrorArgs, err := cargocommon.MirrorArgs(a.Sdk, d.Config)
+	if err != nil {
+		return err
+	}
+
 	// build (executable)
 	if mainExists {
 		_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "main.rs found, building executable"})
 
 		cmdResult, err := a.Sdk.ExecuteCommandV1(actionsdk.ExecuteCommandV1Request{
-			Command: fmt.Sprintf(`cargo build --release -vv --target-dir %q`, targetDir),
+			Command: fmt.Sprintf(`cargo build%s --release -vv --target-dir %q`, mirrorArgs, targetDir),
 			WorkDir: d.Module.ModuleDir,
 		})
 		if err != nil {
@@ -136,7 +142,7 @@ func (a Action) Execute() (err error) {
 		_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "lib.rs found, building crate"})
 
 		cmdResult, err := a.Sdk.ExecuteCommandV1(actionsdk.ExecuteCommandV1Request{
-			Command: fmt.Sprintf(`cargo package --allow-dirty -vv --target-dir %q`, targetDir),
+			Command: fmt.Sprintf(`cargo package%s --allow-dirty -vv --target-dir %q`, mirrorArgs, targetDir),
 			WorkDir: d.Module.ModuleDir,
 		})
 		if err != nil {

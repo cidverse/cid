@@ -185,9 +185,15 @@ func (a Action) Execute() (err error) {
 	// wrapper (only-script wrappers without a jar fall back to mvn)
 	isUsingWrapper := a.Sdk.FileExistsV1(mavencommon.WrapperJar(d.Module.ModuleDir))
 
+	// registry mirror
+	mirrorArgs, err := mavencommon.MirrorArgs(a.Sdk, d.Config)
+	if err != nil {
+		return err
+	}
+
 	// version
 	cmdResult, err := a.Sdk.ExecuteCommandV1(actionsdk.ExecuteCommandV1Request{
-		Command: mavencommon.MavenWrapperCommand(isUsingWrapper, d.Module.ModuleDir, fmt.Sprintf("versions:set -DnewVersion=%q", cfg.MavenVersion)),
+		Command: mavencommon.MavenWrapperCommand(isUsingWrapper, d.Module.ModuleDir, mirrorArgs+fmt.Sprintf("versions:set -DnewVersion=%q", cfg.MavenVersion)),
 		WorkDir: d.Module.ModuleDir,
 	})
 	if err != nil {
@@ -243,7 +249,7 @@ func (a Action) Execute() (err error) {
 	}
 
 	cmdResult, err = a.Sdk.ExecuteCommandV1(actionsdk.ExecuteCommandV1Request{
-		Command: mavencommon.MavenWrapperCommand(isUsingWrapper, d.Module.ModuleDir, strings.Join(publishArgs, " ")),
+		Command: mavencommon.MavenWrapperCommand(isUsingWrapper, d.Module.ModuleDir, mirrorArgs+strings.Join(publishArgs, " ")),
 		WorkDir: d.Module.ModuleDir,
 		Env:     publishEnv,
 	})

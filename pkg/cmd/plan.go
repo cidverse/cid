@@ -12,6 +12,7 @@ import (
 	"github.com/cidverse/cid/pkg/context"
 	"github.com/cidverse/cid/pkg/core/planexecute"
 	"github.com/cidverse/cid/pkg/core/plangenerate"
+	"github.com/cidverse/cid/pkg/core/settings"
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/cobra"
 )
@@ -41,6 +42,11 @@ func planGenerateCmd() *cobra.Command {
 		Short:   "",
 		Run: func(cmd *cobra.Command, args []string) {
 			pin, _ := cmd.Flags().GetBool("pin")
+			cfg, err := loadSettings(cmd)
+			if err != nil {
+				log.Fatal().Err(err).Msg("failed to load config")
+				os.Exit(1)
+			}
 
 			// app context
 			cid, err := context.NewAppContext()
@@ -58,6 +64,7 @@ func planGenerateCmd() *cobra.Command {
 				Executables:  cid.Executables,
 				PinVersions:  pin,
 				WorkflowType: "",
+				Mirrors:      cfg.Mirrors,
 			})
 			if err != nil {
 				log.Fatal().Err(err).Msg("failed to generate action plan")
@@ -75,6 +82,7 @@ func planGenerateCmd() *cobra.Command {
 	}
 
 	cmd.Flags().Bool("pin", false, "pin all versions when generating the plan")
+	addSettingsFlag(cmd)
 
 	return cmd
 }
@@ -97,6 +105,11 @@ func planExecuteCmd() *cobra.Command {
 			if stateFile == "" {
 				stateFile = filepath.Join(".cid", "state.json")
 			}
+			cfg, err := loadSettings(cmd)
+			if err != nil {
+				slog.With("err", err).Error("failed to load config")
+				os.Exit(1)
+			}
 
 			// app context
 			cid, err := context.NewAppContext()
@@ -106,7 +119,7 @@ func planExecuteCmd() *cobra.Command {
 			}
 
 			// read plan file
-			plan, networkGlobal, err := loadPlan(cid, stateFile, stateWfName, planEnv)
+			plan, networkGlobal, err := loadPlan(cid, stateFile, stateWfName, planEnv, cfg)
 			if err != nil {
 				log.Fatal().Err(err).Msg("failed to load plan")
 				os.Exit(1)
@@ -136,6 +149,7 @@ func planExecuteCmd() *cobra.Command {
 	cmd.Flags().String("state-wf-name", "", "workflow name, MUST BE present in .cid/state.json")
 	cmd.Flags().String("plan-env", "", "name of an environment variable holding the plan as base64(gzip(json)), used by self-contained pipelines instead of --state-file / --state-wf-name")
 	addPlanEgressFlags(cmd)
+	addSettingsFlag(cmd)
 
 	return cmd
 }
@@ -143,7 +157,7 @@ func planExecuteCmd() *cobra.Command {
 // loadPlan returns the plan from an environment variable (self-contained pipelines), the state file (generated
 // pipelines) or generates it from the current project. The workflow's global network allow list is only available
 // from the state file.
-func loadPlan(cid *context.CIDContext, stateFile string, stateWfName string, planEnv string) (plangenerate.Plan, plangenerate.StepAccessNetwork, error) {
+func loadPlan(cid *context.CIDContext, stateFile string, stateWfName string, planEnv string, cfg settings.Settings) (plangenerate.Plan, plangenerate.StepAccessNetwork, error) {
 	if planEnv != "" && stateWfName != "" {
 		return plangenerate.Plan{}, nil, fmt.Errorf("--plan-env and --state-wf-name are mutually exclusive")
 	}
@@ -187,9 +201,21 @@ func loadPlan(cid *context.CIDContext, stateFile string, stateWfName string, pla
 		PinVersions:  false,
 		Environments: nil,
 		WorkflowType: "",
+		Mirrors:      cfg.Mirrors,
 	})
 	if err != nil {
 		return plangenerate.Plan{}, nil, fmt.Errorf("failed to generate action plan: %w", err)
 	}
 	return plan, nil, nil
+}
+
+// addSettingsFlag adds --config, the operator config file
+func addSettingsFlag(cmd *cobra.Command) {
+	cmd.Flags().String("config", "", "operator configuration file (yaml), e.g. registry mirrors")
+}
+
+// loadSettings loads --config
+func loadSettings(cmd *cobra.Command) (settings.Settings, error) {
+	file, _ := cmd.Flags().GetString("config")
+	return settings.Load(file)
 }

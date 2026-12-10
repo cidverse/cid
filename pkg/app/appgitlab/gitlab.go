@@ -28,6 +28,7 @@ func GitLabWorkflowTask(taskContext taskcommon.TaskContext, opts TaskOptions) (a
 			EgressPolicy:     "block",
 			ContainerRuntime: "podman",
 			Workflows:        appconfig.DefaultWorkflowConfig(taskContext.Repository.DefaultBranch, taskContext.Repository.Branches),
+			Mirrors:          opts.Mirrors,
 		},
 		RenderWorkflow: func(workflowState *appconfig.WorkflowState, data apptask.PlatformWorkflowData, template string, targetPath string) (string, error) {
 			var workflowTemplateData []appconfig.WorkflowData
@@ -84,6 +85,8 @@ type TaskOptions struct {
 	// AutoMergeAfter enables auto-merging cid's merge request once it is this old (0 disables), see appmergerequest.AutoMerge.
 	// Project CI/CD variables override it.
 	AutoMergeAfter time.Duration
+	// Mirrors replace upstream package registries (operator settings).
+	Mirrors map[string]actionsdk.RegistryMirror
 }
 
 // DefaultRunnerTags are the default runner tags of GitLab jobs (gitlab.com hosted runners).

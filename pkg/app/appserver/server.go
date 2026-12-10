@@ -17,6 +17,7 @@ import (
 	"github.com/cidverse/cid/pkg/app/appconfig"
 	"github.com/cidverse/cid/pkg/app/appcore"
 	"github.com/cidverse/cid/pkg/app/apptask"
+	"github.com/cidverse/cid/pkg/core/settings"
 	"github.com/cidverse/cid/pkg/lib/storage/storageapi"
 	"github.com/cidverse/go-vcsapp/pkg/platform/api"
 	"github.com/labstack/echo/v5"
@@ -59,6 +60,8 @@ type Config struct {
 	ShutdownTimeout time.Duration
 	// RunnerTags configures the runner tags of rendered pipelines (default / per stage), projects can override them via CI/CD variables.
 	RunnerTags appconfig.RunnerTags
+	// Settings is the operator config (--config), part of the cache key
+	Settings settings.Settings
 }
 
 type Server struct {

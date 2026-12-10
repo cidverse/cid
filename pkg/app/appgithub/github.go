@@ -14,6 +14,7 @@ import (
 	"github.com/cidverse/cid/pkg/app/apptemplate"
 	"github.com/cidverse/cid/pkg/constants"
 	"github.com/cidverse/cid/pkg/context"
+	"github.com/cidverse/cid/pkg/core/actionsdk"
 	"github.com/cidverse/go-vcsapp/pkg/task/simpletask"
 	"github.com/cidverse/go-vcsapp/pkg/task/taskcommon"
 	"github.com/gosimple/slug"
@@ -27,6 +28,8 @@ type TaskOptions struct {
 	// AutoMergeAfter enables auto-merging cid's pull request once it is this old (0 disables), see appmergerequest.AutoMerge.
 	// Repository variables override it.
 	AutoMergeAfter time.Duration
+	// Mirrors replace upstream package registries (operator settings).
+	Mirrors map[string]actionsdk.RegistryMirror
 }
 
 // GitHubWorkflowTask generates a project-specific GitHub workflow file and creates a pull request.
@@ -55,6 +58,7 @@ func GitHubWorkflowTask(taskContext taskcommon.TaskContext, opts TaskOptions) (a
 			return apptask.WorkflowTaskResult{}, fmt.Errorf("failed to parse config file: %w", err)
 		}
 	}
+	conf.Mirrors = opts.Mirrors // operator settings, the repository's config file can't change them
 
 	// clone repository
 	slog.With("dir", taskContext.Directory).With("clone-uri", taskContext.Repository.CloneSSH).Debug("cloning repository")

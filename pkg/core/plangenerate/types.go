@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strconv"
 
 	"github.com/cidverse/cid/pkg/core/actionsdk"
@@ -12,6 +13,7 @@ import (
 	"github.com/cidverse/cid/pkg/app/appcommon"
 	"github.com/cidverse/cid/pkg/common/executable"
 	"github.com/cidverse/cid/pkg/core/catalog"
+	"github.com/cidverse/cid/pkg/lib/registrymirror"
 	"github.com/cidverse/repoanalyzer/analyzerapi"
 	"github.com/gosimple/slug"
 )
@@ -53,6 +55,8 @@ type Step struct {
 	Outputs            actionsdk.ActionOutput `json:"outputs,omitempty"`
 	Order              int                    `json:"order"` // Topological order
 	Config             interface{}            `json:"config,omitempty"`
+
+	Mirrors map[string]actionsdk.RegistryMirror `json:"mirrors,omitempty"`
 }
 
 func (s *Step) HasOutputWithTypeAndFormat(artifactType string, artifactFormat string) bool {
@@ -65,11 +69,20 @@ func (s *Step) HasOutputWithTypeAndFormat(artifactType string, artifactFormat st
 	return false
 }
 
-func buildStep(catalogAction catalog.Action, action catalog.WorkflowAction, id int, name string, moduleRef *analyzerapi.ProjectModule, environment string, env map[string]string, executableConstraints []actionsdk.ActionAccessExecutable) Step {
+func buildStep(catalogAction catalog.Action, action catalog.WorkflowAction, id int, name string, moduleRef *analyzerapi.ProjectModule, environment string, env map[string]string, executableConstraints []actionsdk.ActionAccessExecutable, mirrors map[string]actionsdk.RegistryMirror) Step {
 	moduleName := ""
 	moduleDir := ""
 	access := NewStepAccess(catalogAction.Metadata.Access)
 	access.Executables = executableConstraints
+
+	// registry mirrors, their credentials are passed to the job
+	network, stepMirrors := registrymirror.ApplyNetwork(catalogAction.Metadata.Access.Network, mirrors)
+	access.Network = NetworkHosts(network)
+	for _, variable := range registrymirror.CredentialVariables(stepMirrors) {
+		if !slices.ContainsFunc(access.Environment, func(e StepAccessEnv) bool { return e.Name == variable }) {
+			access.Environment = append(access.Environment, StepAccessEnv{Name: variable, Secret: true})
+		}
+	}
 	access.Network = MergeNetworkHosts(access.Network, envNetworkHosts(catalogAction.Metadata.Name, catalogAction.Metadata.Access.Environment, env))
 	if moduleRef != nil {
 		moduleName = moduleRef.ID
@@ -82,7 +95,9 @@ func buildStep(catalogAction catalog.Action, action catalog.WorkflowAction, id i
 		}
 
 		name = fmt.Sprintf("%s [%s]", name, moduleRef.Name)
-		access.Network = MergeNetworkHosts(access.Network, moduleRepositoryNetworkHosts(moduleRef))
+		// module repositories on mirrored hosts are replaced too
+		moduleHosts := RemoveNetworkHosts(moduleRepositoryNetworkHosts(moduleRef), registrymirror.ReplacedHosts(catalogAction.Metadata.Access.Network, mirrors))
+		access.Network = MergeNetworkHosts(access.Network, moduleHosts)
 	}
 	if environment != "" {
 		name = fmt.Sprintf("%s (%s)", name, environment)
@@ -105,6 +120,7 @@ func buildStep(catalogAction catalog.Action, action catalog.WorkflowAction, id i
 		Outputs:      catalogAction.Metadata.Output,
 		Order:        1,
 		Config:       action.Config,
+		Mirrors:      stepMirrors,
 	}
 }
 
@@ -120,4 +136,5 @@ type PlanContext struct {
 	VCSEnvironments map[string]appcommon.VCSEnvironment
 	Registry        catalog.Config
 	Modules         []*analyzerapi.ProjectModule
+	Mirrors         map[string]actionsdk.RegistryMirror
 }

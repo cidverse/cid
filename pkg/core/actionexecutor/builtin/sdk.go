@@ -20,6 +20,7 @@ type ActionSDK struct {
 	NCI                  nci.Spec
 	Env                  map[string]string
 	ActionEnv            map[string]string
+	MirrorEnv            map[string]string // see registrymirror.CommandEnv
 	ActionConfig         string
 	State                *state.ActionStateContext
 	TempDir              string

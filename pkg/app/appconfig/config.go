@@ -9,6 +9,7 @@ import (
 	"strconv"
 
 	"github.com/cidverse/cid/pkg/app/appcommon"
+	"github.com/cidverse/cid/pkg/core/actionsdk"
 	"github.com/cidverse/cid/pkg/core/plangenerate"
 	"github.com/cidverse/go-vcsapp/pkg/platform/api"
 	orderedmap "github.com/wk8/go-ordered-map/v2"
@@ -22,6 +23,8 @@ type Config struct {
 	RunnerTags       RunnerTags `json:"runner_tags"`                                           // Runner tags of the generated jobs, default and per stage
 	EgressPolicy     string     `json:"egress_policy" env:"EGRESS_POLICY" validate:"required"` // Egress policy for network traffic (block, audit, ...)
 	ContainerRuntime string     `json:"container_runtime" env:"CONTAINER_RUNTIME" validate:"required,oneof=podman docker"`
+
+	Mirrors map[string]actionsdk.RegistryMirror `json:"-" yaml:"-"` // operator settings, never from the repository config
 
 	Workflows *orderedmap.OrderedMap[string, WorkflowConfig] `json:"workflows"`
 }

@@ -29,6 +29,9 @@ func (sdk ActionSDK) ExecuteCommandV1(req actionsdk.ExecuteCommandV1Request) (*a
 	for k, v := range sdk.ActionEnv {
 		commandEnv[k] = v
 	}
+	for k, v := range sdk.MirrorEnv {
+		commandEnv[k] = v
+	}
 	if req.Env != nil {
 		for k, v := range req.Env {
 			commandEnv[k] = v
