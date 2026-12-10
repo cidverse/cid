@@ -59,7 +59,7 @@ func GitLabWorkflowTask(taskContext taskcommon.TaskContext, opts TaskOptions) (a
 			}
 
 			// render workflow
-			wfResult, wfErr := renderWorkflow(workflowTemplateData, data.Conf.RunnerTags, "wf-main.gohtml", filepath.Join(taskContext.Directory, ".gitlab-ci.yml"), RenderOptions{SelfContained: opts.SelfContained, EgressFilter: opts.EgressFilter})
+			wfResult, wfErr := renderWorkflow(workflowTemplateData, data.Conf.RunnerTags, "wf-main.gohtml", filepath.Join(taskContext.Directory, ".gitlab-ci.yml"), RenderOptions{SelfContained: opts.SelfContained, EgressFilter: opts.EgressFilter, Mirrors: data.Conf.Mirrors})
 			if wfErr != nil {
 				return "", fmt.Errorf("failed to render [gitlab-ci.yml]: %w", wfErr)
 			}

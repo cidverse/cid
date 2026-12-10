@@ -32,6 +32,7 @@ mirrors:
   cargo:                { url: https://nexus.corp/repository/cargo/ }
   nuget:                { url: https://nexus.corp/repository/nuget/v3/index.json }
   trivy-db:             { url: https://registry.corp:5000/aquasecurity }
+  cid:                  { url: https://nexus.corp/repository/cid-releases/ }
 ```
 
 Jeder Typ ist optional. Validierung:
@@ -68,6 +69,7 @@ Ein Mirror **ersetzt** seine Upstream-Registry:
 | `cargo` | Proxy einer Cargo-Sparse-Registry | crates.io, index.crates.io, static.crates.io | `cargo --config <file>`: `source.crates-io.replace-with` eine Sparse-Registry `cid-mirror` |
 | `nuget` | NuGet-v3-Feed, URL der `index.json` | api.nuget.org | `dotnet restore --configfile <file>`: der Mirror ist die einzige Paketquelle |
 | `trivy-db` | OCI-Registry-Präfix, das `trivy-db`, `trivy-java-db`, `trivy-checks` enthält | mirror.gcr.io | `TRIVY_DB_REPOSITORY`, `TRIVY_JAVA_DB_REPOSITORY`, `TRIVY_CHECKS_BUNDLE_REPOSITORY` (`<url host/path>/trivy-db` usw.) |
+| `cid` | Raw-Proxy von `https://github.com/cidverse/cid/releases/download/` | objects.githubusercontent.com, release-assets.githubusercontent.com (Allow-Liste des Workflows) | Download-Basis des erzeugten Installationsskripts (`.cid/scripts/install.sh`, bei `app-server` inline). Siehe unten. |
 
 Hinweise:
 
@@ -77,6 +79,10 @@ Hinweise:
 - **gradle-distributions**: Projekte, deren `distributionUrl` nicht auf gradle.org liegt, behalten sie. Der Wrapper
   prüft weiterhin `distributionSha256Sum`; die Wrapper-Prüfung nutzt die mit CID gebündelten Checksummen, dann die
   `.sha256`-Dateien des Mirrors.
+- **cid**: wird nur von `cid app-run` / `cid app-server` genutzt und in das Installationsskript der erzeugten
+  Pipelines gerendert. Der Mirror liefert das Layout der GitHub-Releases: `<url>/v<version>/linux_amd64` und `.asc`.
+  Checksumme und GPG-Signatur werden weiterhin geprüft, dem Mirror muss also nicht vertraut werden. github.com bleibt
+  in der Allow-Liste (Host der GitHub-Plattform), nur die Hosts der Release-Downloads werden ersetzt.
 
 ### Zugangsdaten {#credentials}
 
@@ -96,6 +102,7 @@ verwendet und eine Warnung protokolliert.
 | `cargo` | `CARGO_REGISTRIES_CID_MIRROR_TOKEN=Basic <base64>` | das Token unverändert |
 | `nuget` | `%NAME%` in der erzeugten Konfiguration | Benutzername `cid` (NuGet verlangt einen) |
 | `trivy-db` | `TRIVY_USERNAME` / `TRIVY_PASSWORD` | nur `TRIVY_PASSWORD` |
+| `cid` | `curl`-Basic-Auth aus einer temporären Konfigurationsdatei (Modus 0600), nicht auf der Kommandozeile. GitHub übergibt die Variablen an den Step `Prepare Tooling`. | Benutzername `token` |
 
 ### Container-Actions {#container-actions}
 
@@ -112,8 +119,8 @@ Mirrors des Steps außerdem im Feld `mirrors` der Action-Konfiguration (`GET /v1
 - **Gradle**: Konfiguriere `maven` und `gradle-plugins` zusammen. Das Plugin-Portal leitet einige Downloads auf Maven
   Central um, das blockiert ist, sobald `maven` gespiegelt wird.
 - **NuGet**: `--configfile` ersetzt die `nuget.config` des Projekts, zusätzliche Quellen darin werden also ignoriert.
-- **Noch nicht gespiegelt**: Helm- / OCI-Registries, Ansible Galaxy, Container-Images der Executors und der Download
-  des CID-Binarys.
+- **Noch nicht gespiegelt**: Helm- / OCI-Registries, Ansible Galaxy, Container-Images der Executors und die
+  GPG-Schlüsselabfrage des Installationsskripts (keyserver.ubuntu.com).
 
 ### Caching (`app-server`) {#caching-app-server}
 

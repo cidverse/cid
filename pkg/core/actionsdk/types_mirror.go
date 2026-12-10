@@ -12,6 +12,7 @@ const (
 	RegistryCargo         = "cargo"                // crates.io, sparse registry
 	RegistryNuGet         = "nuget"                // nuget v3 feed
 	RegistryTrivyDB       = "trivy-db"             // oci repository prefix of the trivy databases
+	RegistryCID           = "cid"                  // cid releases, raw proxy of github.com/cidverse/cid/releases/download/
 )
 
 // Registries are all registry types that support mirrors
@@ -26,6 +27,7 @@ var Registries = []string{
 	RegistryCargo,
 	RegistryNuGet,
 	RegistryTrivyDB,
+	RegistryCID,
 }
 
 // RegistryMirror is a mirror that replaces an upstream package registry

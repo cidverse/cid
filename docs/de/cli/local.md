@@ -17,8 +17,8 @@ go install github.com/cidverse/cid@latest
 ```
 
 Erzeugte Pipelines installieren CID selbst mit `.cid/scripts/install.sh <version> <sha256> <gpg-fingerprint>`, das
-Checksumme und Signatur prüft, bevor es das Binary installiert. Setze `CID_MIRROR_URL`, um Releases von einem Mirror
-statt von GitHub herunterzuladen.
+Checksumme und Signatur prüft, bevor es das Binary installiert. Um Releases von einem Mirror statt von GitHub
+herunterzuladen, konfiguriere einen [`cid`-Mirror](../app/operator-config.md#registry-mirrors) in der Operator-Konfiguration.
 
 ## Voraussetzungen {#requirements}
 

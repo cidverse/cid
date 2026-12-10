@@ -18,9 +18,10 @@ var gitlabNetworkAllowList = []actionsdk.ActionAccessNetwork{
 	{Host: "github.com:443"},
 	{Host: "api.github.com:443"},
 	{Host: "codeload.github.com:443"},
-	{Host: "objects.githubusercontent.com:443"},
 	{Host: "raw.githubusercontent.com:443"},
-	{Host: "release-assets.githubusercontent.com:443"},
+	// cid release downloads (redirect targets of github.com), replaced by a cid mirror
+	{Host: "objects.githubusercontent.com:443", Registry: actionsdk.RegistryCID},
+	{Host: "release-assets.githubusercontent.com:443", Registry: actionsdk.RegistryCID},
 	// GitHub Container Registry, pull only (registry api + token endpoint; blobs redirect to the cdn with signed urls).
 	// Actions that push declare their own ghcr.io http rules, a plain entry adds no request access.
 	{Host: "ghcr.io:443", HTTPRules: actionsdk.HTTPReadOnly("/v2/", "/v2/**", "/token")},

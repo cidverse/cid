@@ -14,6 +14,7 @@ import (
 	"github.com/cidverse/cid/pkg/app/apptemplate"
 	"github.com/cidverse/cid/pkg/common/dependency"
 	"github.com/cidverse/cid/pkg/constants"
+	"github.com/cidverse/cid/pkg/core/actionsdk"
 	"github.com/cidverse/cid/pkg/core/plangenerate"
 	"github.com/cidverse/go-vcsapp/pkg/vcsapp"
 )
@@ -51,6 +52,8 @@ type RenderOptions struct {
 	// the builtin egress filter of `cid plan execute` (see pkg/egress). Empty = DefaultEgressFilter, off = not rendered.
 	// Projects can override the mode with a CI/CD variable.
 	EgressFilter string
+	// Mirrors are the operator registry mirrors, the inlined install script downloads cid from the cid mirror.
+	Mirrors map[string]actionsdk.RegistryMirror
 }
 
 // DefaultEgressFilter is the egress filter mode of generated GitLab pipelines (counterpart of harden-runner on GitHub).
@@ -150,7 +153,7 @@ func renderWorkflow(data []appconfig.WorkflowData, runnerTags appconfig.RunnerTa
 		templateData.EgressFilter = egressFilter
 	}
 	if opts.SelfContained {
-		if err = templateData.prepareSelfContained(); err != nil {
+		if err = templateData.prepareSelfContained(opts.Mirrors); err != nil {
 			return RenderWorkflowResult{}, err
 		}
 	}
@@ -177,8 +180,8 @@ func renderWorkflow(data []appconfig.WorkflowData, runnerTags appconfig.RunnerTa
 }
 
 // prepareSelfContained inlines the install script and encodes every workflow plan.
-func (t *TemplateData) prepareSelfContained() error {
-	script, err := apptemplate.Render("install.gohtml", apptemplate.TemplateData{Version: t.Version})
+func (t *TemplateData) prepareSelfContained(mirrors map[string]actionsdk.RegistryMirror) error {
+	script, err := apptemplate.Render("install.gohtml", apptemplate.NewInstallTemplateData(t.Version, constants.BinaryHash, mirrors))
 	if err != nil {
 		return fmt.Errorf("failed to render install script: %w", err)
 	}

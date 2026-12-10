@@ -6,17 +6,25 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strings"
 
 	"github.com/cidverse/cid/pkg/app/appconfig"
+	"github.com/cidverse/cid/pkg/core/actionsdk"
 	"github.com/cidverse/go-vcsapp/pkg/vcsapp"
 )
 
 //go:embed templates/*
 var embedFS embed.FS
 
+// DefaultReleaseURL is the download base of cid releases, a cid mirror proxies it
+const DefaultReleaseURL = "https://github.com/cidverse/cid/releases/download"
+
 type TemplateData struct {
 	Version         string // CLI Version
 	VersionFileHash string // CLI Version - SHA256 File Hash
+	ReleaseURL      string // download base, shell-quoted
+	MirrorUsername  string // variable holding the mirror username, empty for token auth
+	MirrorPassword  string // variable holding the mirror password / token, empty without credentials
 }
 
 // Render renders a template and returns its content
@@ -55,8 +63,27 @@ func RenderFile(templateFile string, data TemplateData, outputFile string) error
 }
 
 func NewTemplateData(conf appconfig.Config) TemplateData {
-	return TemplateData{
-		Version:         conf.Version,
-		VersionFileHash: conf.VersionHash,
+	return NewInstallTemplateData(conf.Version, conf.VersionHash, conf.Mirrors)
+}
+
+// NewInstallTemplateData returns the install script data, downloads use the cid mirror if configured
+func NewInstallTemplateData(version string, versionHash string, mirrors map[string]actionsdk.RegistryMirror) TemplateData {
+	data := TemplateData{
+		Version:         version,
+		VersionFileHash: versionHash,
+		ReleaseURL:      shellQuote(DefaultReleaseURL),
 	}
+	if m, ok := mirrors[actionsdk.RegistryCID]; ok {
+		data.ReleaseURL = shellQuote(strings.TrimSuffix(m.URL, "/"))
+		if m.Credentials != nil { // validated variable names, safe to embed
+			data.MirrorUsername = m.Credentials.Username
+			data.MirrorPassword = m.Credentials.Password
+		}
+	}
+	return data
+}
+
+// shellQuote quotes a value for bash
+func shellQuote(value string) string {
+	return "'" + strings.ReplaceAll(value, "'", `'\''`) + "'"
 }

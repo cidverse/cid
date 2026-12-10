@@ -87,6 +87,15 @@ func TestRenderWorkflowSelfContained(t *testing.T) {
 	assert.Contains(t, install, `CID_SHA256="${2:?Error: CID_SHA256 must be provided for integrity check}"`)
 }
 
+func TestRenderWorkflowSelfContainedMirror(t *testing.T) {
+	mirrors := map[string]actionsdk.RegistryMirror{actionsdk.RegistryCID: {URL: "https://nexus.example.com/repository/cid/"}}
+	result, err := renderWorkflow(testWorkflowData(), appconfig.RunnerTags{}, "wf-main.gohtml", "", RenderOptions{SelfContained: true, Mirrors: mirrors})
+	require.NoError(t, err)
+
+	assert.Contains(t, result.WorkflowContent, `BASE_URL='https://nexus.example.com/repository/cid'`)
+	assert.NotContains(t, result.WorkflowContent, "github.com/cidverse/cid/releases")
+}
+
 func TestPlanVariableName(t *testing.T) {
 	assert.Equal(t, "CID_PLAN_MAIN", planVariableName("main"))
 	assert.Equal(t, "CID_PLAN_PULL_REQUEST", planVariableName("pull-request"))

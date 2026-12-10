@@ -7,6 +7,7 @@ import (
 	"github.com/cidverse/cid/pkg/context"
 	"github.com/cidverse/cid/pkg/core/actionsdk"
 	"github.com/cidverse/cid/pkg/core/plangenerate"
+	"github.com/cidverse/cid/pkg/lib/registrymirror"
 	"github.com/cidverse/go-vcsapp/pkg/platform/api"
 	"github.com/cidverse/go-vcsapp/pkg/task/taskcommon"
 	"github.com/gosimple/slug"
@@ -26,6 +27,7 @@ type WorkflowData struct {
 	WorkflowDependency           map[string]dependency.Dependency `json:"-"`
 	ReferencedWorkflowDependency map[string]dependency.Dependency `json:"workflow_dependency"`
 	IgnoreFiles                  []string                         `json:"ignore_files"`
+	InstallEnv                   []string                         `json:"-"` // credential variables of the cid mirror, passed to the install script
 }
 
 func (t *WorkflowData) GetDependencyReference(key string) string {
@@ -81,6 +83,7 @@ func GenerateWorkflowData(cidContext *context.CIDContext, taskContext taskcommon
 	}
 
 	// the global network allow list is stored once per workflow, steps only keep their own endpoints
+	networkAllowGlobal, globalMirrors := registrymirror.ApplyNetwork(networkAllowGlobal, conf.Mirrors)
 	networkGlobal := plangenerate.MergeNetworkHosts(plangenerate.NetworkHosts(networkAllowGlobal))
 	for i := range plan.Steps {
 		plan.Steps[i].Access.Network = plangenerate.RemoveNetworkHosts(plan.Steps[i].Access.Network, networkGlobal)
@@ -98,6 +101,7 @@ func GenerateWorkflowData(cidContext *context.CIDContext, taskContext taskcommon
 		WorkflowConfig:               wfConfig,
 		Plan:                         plan,
 		NetworkGlobal:                networkGlobal,
+		InstallEnv:                   registrymirror.CredentialVariables(globalMirrors),
 		WorkflowDependency:           wfDependencies,
 		ReferencedWorkflowDependency: make(map[string]dependency.Dependency),
 		IgnoreFiles: []string{

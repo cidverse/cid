@@ -51,6 +51,19 @@ func TestRenderWorkflowCheckoutFetchesTags(t *testing.T) {
 	assert.Contains(t, result.WorkflowContent, "fetch-tags: true")
 }
 
+func TestRenderWorkflowInstallEnv(t *testing.T) {
+	data := testWorkflowData()
+	result, err := renderWorkflow(data, "wf-main.gohtml", "")
+	assert.NoError(t, err)
+	assert.NotContains(t, result.WorkflowContent, "EXAMPLE_PASSWORD")
+
+	data = testWorkflowData()
+	data.InstallEnv = []string{"EXAMPLE_PASSWORD", "EXAMPLE_USER"}
+	result, err = renderWorkflow(data, "wf-main.gohtml", "")
+	assert.NoError(t, err)
+	assert.Contains(t, result.WorkflowContent, "        shell: bash\n        env:\n          EXAMPLE_PASSWORD: \"${{ secrets.EXAMPLE_PASSWORD || vars.EXAMPLE_PASSWORD }}\"\n          EXAMPLE_USER: \"${{ secrets.EXAMPLE_USER || vars.EXAMPLE_USER }}\"\n        run: bash .cid/scripts/install.sh")
+}
+
 func TestRenderWorkflowJobPermissionsIncludeBaselineScopes(t *testing.T) {
 	result, err := renderWorkflow(testWorkflowData(), "wf-main.gohtml", "")
 	assert.NoError(t, err)

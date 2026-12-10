@@ -47,7 +47,6 @@ Als CI/CD-Variablen setzen (oder lokal in `env:` der `cid.yml` / `.env`), um das
 | `CID_PROXY_JVM` | JVM-Proxy-Optionen, an JVM-basierte Scanner übergeben (z. B. `SONAR_SCANNER_OPTS`) |
 | `CID_TEMP_DIR` | temporäres Verzeichnis für Steps |
 | `CID_CERT_MOUNT_DIR` | CA-Zertifikate hierhin kopieren, bevor sie in Container eingehängt werden (Workaround für Docker-in-Docker) |
-| `CID_MIRROR_URL` | Installationsskript: CID-Releases von einem Mirror herunterladen |
 | `CID_SECRET_PGP_PRIVATE_KEY`, `CID_SECRET_PGP_PRIVATE_KEY_PASSWORD` | Schlüssel für [`ENC[pgp:...]`-Werte](../security/secret-management.md#encrypting-with-openpgp) |
 
 ## Von CID gesetzt {#set-by-cid}

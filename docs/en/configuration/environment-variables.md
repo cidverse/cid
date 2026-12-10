@@ -45,7 +45,6 @@ Set as CI/CD variables (or in `cid.yml` `env:` / `.env` locally) to change CID's
 | `CID_PROXY_JVM` | JVM proxy options, passed to JVM based scanners (e.g. `SONAR_SCANNER_OPTS`) |
 | `CID_TEMP_DIR` | temp directory for steps |
 | `CID_CERT_MOUNT_DIR` | copy CA certificates here before mounting them into containers (docker-in-docker workaround) |
-| `CID_MIRROR_URL` | install script: download CID releases from a mirror |
 | `CID_SECRET_PGP_PRIVATE_KEY`, `CID_SECRET_PGP_PRIVATE_KEY_PASSWORD` | key for [`ENC[pgp:...]` values](../security/secret-management.md#encrypting-with-openpgp) |
 
 ## Set by CID

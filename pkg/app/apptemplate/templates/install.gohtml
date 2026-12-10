@@ -10,9 +10,24 @@ GPG_FINGERPRINT="${3:-}"
 # variables
 TMP_DIR="$(mktemp -d)"
 BIN_DIR="/usr/local/bin"
-BASE_URL="${CID_MIRROR_URL:-https://github.com/cidverse/cid/releases/download}"
+BASE_URL={{ .ReleaseURL }}
 BINARY_URL="${BASE_URL}/v${CID_VERSION}/linux_amd64"
 SIG_URL="${BINARY_URL}.asc"
+CURL_ARGS=(-fsSL)
+{{- if .MirrorPassword }}
+
+# mirror credentials
+if [[ -n "${ {{- .MirrorPassword }}:-}"{{ if .MirrorUsername }} && -n "${ {{- .MirrorUsername }}:-}"{{ end }} ]]; then
+    CURL_AUTH="{{ if .MirrorUsername }}${ {{- .MirrorUsername }}}{{ else }}token{{ end }}:${ {{- .MirrorPassword }}}"
+    CURL_AUTH="${CURL_AUTH//\\/\\\\}"
+    CURL_AUTH="${CURL_AUTH//\"/\\\"}"
+    (umask 077 && printf 'user = "%s"\n' "$CURL_AUTH" > "$TMP_DIR/curl-auth")
+    unset CURL_AUTH
+    CURL_ARGS+=(--config "$TMP_DIR/curl-auth")
+else
+    echo "⚠️ cid mirror credential variables are not set, downloading without authentication"
+fi
+{{- end }}
 
 # github actions
 if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
@@ -24,8 +39,11 @@ fi
 
 # download
 echo "Fetching binary and signature [$CID_VERSION]..."
-curl -fsSL -o "$TMP_DIR/cid" "$BINARY_URL"
-curl -fsSL -o "$TMP_DIR/cid.asc" "$SIG_URL"
+curl "${CURL_ARGS[@]}" -o "$TMP_DIR/cid" "$BINARY_URL"
+curl "${CURL_ARGS[@]}" -o "$TMP_DIR/cid.asc" "$SIG_URL"
+{{- if .MirrorPassword }}
+rm -f "$TMP_DIR/curl-auth"
+{{- end }}
 
 # sha256 integrity
 if [[ -n "${CID_SHA256}" ]]; then
