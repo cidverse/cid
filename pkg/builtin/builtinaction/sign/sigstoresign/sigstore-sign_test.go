@@ -169,7 +169,7 @@ func TestSigstoreSignMavenBundle(t *testing.T) {
 	for _, subject := range signed.Signed.Subject {
 		subjects[subject.Name] = subject.Digest["sha256"]
 		if subject.Name != "lib-1.0.0.bundle.zip" {
-			assert.Equal(t, "lib-1.0.0.bundle.zip", subject.Annotations["bundle"], subject.Name)
+			assert.Equal(t, "lib-1.0.0.bundle.zip", subject.Annotations[provenance.AnnotationBundle], subject.Name)
 		}
 	}
 	assert.Equal(t, map[string]string{

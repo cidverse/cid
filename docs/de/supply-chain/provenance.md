@@ -13,66 +13,19 @@ Wie sie veröffentlicht wird, hängt von der Release-Signierung ab:
 
 Die Datei ist ein [in-toto Statement v1](https://github.com/in-toto/attestation/blob/main/spec/v1/statement.md)
 (`_type: https://in-toto.io/Statement/v1`) mit dem Predicate-Typ `https://slsa.dev/provenance/v1`. Das Subject ist das
-Artefakt unter seinem gespeicherten Dateinamen und seinem SHA-256-Digest, annotiert mit dem erzeugenden `module` und
-`step`.
+Artefakt unter seinem gespeicherten Dateinamen und seinem SHA-256-Digest, annotiert mit dem erzeugenden `cid.module` und
+`cid.step`. CID versieht alle seine Annotation-Schlüssel mit dem Präfix `cid.`: anders als die Parameter sind
+Annotationen nicht durch den Build-Typ abgegrenzt.
 
 Der Name des Subjects kann vom Namen des Release-Assets abweichen: Erzeugen mehrere Module ein Binary mit demselben
 Dateinamen, stellt das Release das Modul voran (`<module>_<name>`). Das ist erst zum Release-Zeitpunkt bekannt, nachdem
-die Provenance geschrieben wurde. Verifiziere per Digest, wie es in-toto- / SLSA-Verifier tun; der Name des Subjects ist nur informativ. Die Annotation `module` ist in diesem Fall das verwendete
+die Provenance geschrieben wurde. Verifiziere per Digest, wie es in-toto- / SLSA-Verifier tun; der Name des Subjects ist nur informativ. Die Annotation `cid.module` ist in diesem Fall das verwendete
 Präfix.
 
 ## Build-Typ {#build-type}
 
-`buildType: https://github.com/cidverse/cid`
-
-Der Build-Typ ist noch nicht versioniert. Änderungen an den Parametern unten müssen abwärtskompatibel bleiben (nur
-Felder hinzufügen), bis eine versionierte Build-Typ-URI eingeführt wird.
-
-### Externe Parameter {#external-parameters}
-
-Werte, die der Auslöser des Builds kontrolliert. Leere Werte werden weggelassen.
-
-| Feld | Beschreibung |
-| --- | --- |
-| `source` | Quell-Repository und Ref, `git+<remote>@<ref>` (z. B. `git+https://github.com/org/repo@refs/tags/v1.0.0`). |
-| `workflow.path` | CI-Konfiguration, die den Build ausgeführt hat (`NCI_PIPELINE_CONFIG_FILE`). |
-| `workflow.ref` | Vollständig qualifizierte Ref, die gebaut wurde (`refs/heads/…`, `refs/tags/…`). |
-| `workflow.repository` | Projekt-URL. |
-| `workflow.trigger` | Pipeline-Auslöser (`push`, `merge_request`, …). |
-| `step.name` / `step.slug` | Plan-Step, der das Artefakt erzeugt hat. |
-| `step.stage` / `step.action` | Workflow-Stage und Action dieses Steps. |
-| `step.module` / `step.environment` | Modul und Environment, für die der Step lief. |
-| `merge_request.id` / `.source_branch` / `.target_branch` | Gesetzt bei Merge- / Pull-Request-Builds. |
-
-### Interne Parameter {#internal-parameters}
-
-Informative Werte, die die Plattform setzt. Es wird nur eine ausgewählte Menge festgehalten, nie die rohe Umgebung.
-
-| Feld | Beschreibung |
-| --- | --- |
-| `platform.service` / `platform.nci_version` | Slug des CI-Dienstes und Version der normalizeci-Spezifikation. |
-| `runner.{id,name,type,os,arch,version}` | Runner, der den Job ausgeführt hat. |
-| `pipeline.{id,attempt,job_id,job_name,url}` | Pipeline- / Job-Kennungen. |
-
-### Aufgelöste Abhängigkeiten {#resolved-dependencies}
-
-1. Die Quell-Revision: `uri` = `source`, Digest `gitCommit` (+ `sha1`) bei SHA-1-Repositorys.
-2. Jede Container-Action und jedes Executable, das lief (aus dem Audit-Log), mit ihrer per Digest fixierten `uri`
-   (Container-Image, Nix-Store-Pfad), Digest und der lesbaren Referenz / Version als Annotationen. Host-Executables
-   haben keine fixierte URI: CID hält beim Ausführen den SHA-256 des Binarys fest (Audit-Payload `digest`), sie werden
-   mit Name und Digest aufgeführt. Eingebaute Actions sind Teil von CID und durch den Builder abgedeckt.
-3. Aus früheren Steps konsumierte Artefakte (`UsesOutputOf`), mit Name und SHA-256-Digest, annotiert mit erzeugendem
-   `step`, `module`, `type` und `format`.
-
-### Laufdetails {#run-details}
-
-| Feld | Wert |
-| --- | --- |
-| `builder.id` | GitHub: `<server>/<owner>/<repo>/<workflow path>@<ref>` (`GITHUB_WORKFLOW_REF`). GitLab: `<project url>/-/runners/<runner id>`. Sonst `https://github.com/cidverse/cid`. |
-| `builder.version` | `cid`-Version und `cid-commit`. |
-| `builder.builderDependencies` | Das CID-Binary mit seinem SHA-256-Digest. |
-| `metadata.invocationId` | Job-URL (GitHub: Run-URL + `/attempts/<n>`), sonst `<pipeline id>-<attempt>`. |
-| `metadata.startedOn` / `finishedOn` | Start des Jobs (weggelassen, wenn unbekannt) und Zeitpunkt der Provenance-Erzeugung. |
+Die Statements nutzen den CID-Build-Typ `https://cidverse.github.io/cid/supply-chain/build-type-v1`. Seine Parameter,
+aufgelösten Abhängigkeiten, Laufdetails und Annotationen sind unter [CID-Build-Typ v1](build-type-v1.md) beschrieben.
 
 ## Release-Attestation {#release-attestation}
 
@@ -80,9 +33,9 @@ Informative Werte, die die Plattform setzt. Es wird nur eine ausgewählte Menge 
 `release.intoto.sigstore.json`, im gängigen Layout von `actions/attest-build-provenance` und `slsa-github-generator`:
 
 - Ein in-toto-Statement, dessen Subjects jedes Release-Binary und jede [CID-SBOM](sbom.md) sind, benannt nach ihrem
-  **Release-Asset-Namen** und annotiert mit `module`, `step`, `type` und `format`.
+  **Release-Asset-Namen** und annotiert mit `cid.module`, `cid.step`, `cid.type` und `cid.format`.
   [Maven-Central-Portal-Bundles](#java-libraries-maven--gradle) fügen das Zip und jede enthaltene Datei hinzu (benannt
-  nach ihrem Repository-Pfad, annotiert mit `bundle`).
+  nach ihrem Repository-Pfad, annotiert mit `cid.bundle`).
 - Das Predicate beschreibt den Pipeline-Lauf und wird vom Signier-Job erzeugt: externe Parameter ohne `step`, interne
   Parameter ohne `runner` und `pipeline.job_id` / `job_name` sowie Builder und Aufruf des Signier-Jobs. Die
   aufgelösten Abhängigkeiten jedes Statements der einzelnen Binaries werden übernommen (dedupliziert), `startedOn` ist
@@ -110,9 +63,18 @@ release.intoto.sigstore.json --repo <owner>/<repo>`.
 
 ### GitHub Artifact Attestations {#github-artifact-attestations}
 
-Auf github.com speichert `sigstore-sign` dasselbe Bundle außerdem als
+Auf github.com speichert `sigstore-sign` außerdem eine Provenance derselben Subjects als
 [Artifact Attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations) des
-Repositorys (`POST /repos/{owner}/{repo}/attestations`, was `actions/attest` nach dem Signieren macht). Sie erscheint
+Repositorys (`POST /repos/{owner}/{repo}/attestations`, was `actions/attest` nach dem Signieren macht). Die API
+akzeptiert nur SLSA-Provenance mit dem Build-Typ von GitHub Actions (`https://actions.github.io/buildtypes/workflow/v1`),
+daher ist das eine zweite, separat signierte Kopie der Release-Attestation, umgestellt auf diesen Build-Typ. Die Felder,
+die der Build-Typ definiert, werden wie bei `actions/attest-build-provenance` aus den Claims des OIDC-Tokens des Jobs
+gesetzt: externe Parameter (Workflow-Ref / -Repository / -Pfad), `internalParameters.github`, die Quelle als erste
+aufgelöste Abhängigkeit, Builder-ID und Invocation-ID. Alles andere bleibt erhalten: Subjects mit ihren Annotations, die
+aufgelösten Abhängigkeiten (Build-Provenance, Tools), Builder-Version / -Abhängigkeiten und Zeitstempel des Laufs; die
+internen CID-Parameter wandern nach `internalParameters.cid`. Nur die externen CID-Parameter (Step, Trigger) entfallen,
+da der Build-Typ alle externen Parameter definiert. `release.intoto.sigstore.json` bleibt die maßgebliche
+Release-Attestation. Sie erscheint
 unter den *Attestations* des Repositorys, und `gh attestation verify <file> --repo <owner>/<repo>` findet sie über den
 Digest der Datei ohne `--bundle`. Der Job bekommt `attestations: write` über die Ressource `attestations` der Action.
 Ein fehlgeschlagener Upload protokolliert nur eine Warnung: Attestations privater / interner Repositorys brauchen

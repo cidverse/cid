@@ -55,7 +55,7 @@ func TestDigestFromReference(t *testing.T) {
 func TestReferenceAnnotations(t *testing.T) {
 	pinned := referenceAnnotations("ghcr.io/cidverse/trivy:0.50.0", "0.50.0", map[string]string{"sha256": "abc"})
 	require.NotNil(t, pinned)
-	assert.Equal(t, map[string]interface{}{"org.opencontainers.image.ref.name": "ghcr.io/cidverse/trivy:0.50.0", "version": "0.50.0"}, pinned.AsMap())
+	assert.Equal(t, map[string]interface{}{"org.opencontainers.image.ref.name": "ghcr.io/cidverse/trivy:0.50.0", "cid.version": "0.50.0"}, pinned.AsMap())
 
 	unpinned := referenceAnnotations("ghcr.io/cidverse/trivy:0.50.0", "", map[string]string{})
 	assert.Nil(t, unpinned, "an unpinned dependency must not report a named reference")
@@ -217,7 +217,7 @@ func TestGenerateStatement(t *testing.T) {
 	assert.Equal(t, []interface{}{map[string]interface{}{
 		"name":        "linux_amd64",
 		"digest":      map[string]interface{}{"sha256": sha},
-		"annotations": map[string]interface{}{"module": "cid", "step": "go-build"},
+		"annotations": map[string]interface{}{"cid.module": "cid", "cid.step": "go-build"},
 	}}, statement["subject"])
 
 	predicate := statement["predicate"].(map[string]interface{})

@@ -37,7 +37,8 @@ The decision is a plan-time rule, so with GPG configured the key never reaches t
   `access.idTokens`; GitHub: `id-token: write`),
 - recorded in the public Rekor transparency log (this exposes repository and workflow names; opt out with
   `CID_SIGSTORE_SIGN=false`),
-- on github.com additionally stored as GitHub artifact attestation (`attestations: write`).
+- on github.com accompanied by a GitHub artifact attestation of the same files (separate statement of the GitHub
+  workflow build type, `attestations: write`).
 
 The per-binary `.provenance.json` files are not published in this mode. Verification commands (cosign,
 `gh attestation verify`) are in [Provenance](provenance.md#release-attestation).

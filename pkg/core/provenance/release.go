@@ -163,11 +163,11 @@ func dependencyKey(dep *attestation.ResourceDescriptor) string {
 
 func releaseSubjectAnnotations(subject ReleaseSubject) *structpb.Struct {
 	annotations := map[string]interface{}{}
-	putIfNotEmpty(annotations, "module", subject.Module)
-	putIfNotEmpty(annotations, "step", subject.Step)
-	putIfNotEmpty(annotations, "type", subject.Type)
-	putIfNotEmpty(annotations, "format", subject.Format)
-	putIfNotEmpty(annotations, "bundle", subject.Bundle)
+	putIfNotEmpty(annotations, AnnotationModule, subject.Module)
+	putIfNotEmpty(annotations, AnnotationStep, subject.Step)
+	putIfNotEmpty(annotations, AnnotationType, subject.Type)
+	putIfNotEmpty(annotations, AnnotationFormat, subject.Format)
+	putIfNotEmpty(annotations, AnnotationBundle, subject.Bundle)
 	if len(annotations) == 0 {
 		return nil
 	}

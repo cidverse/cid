@@ -57,8 +57,9 @@ Signiert jedes Binary, jede Provenance, jede CID-SBOM und `SHA256SUMS` mit OpenP
 
 Erstellt ein SLSA-Provenance-Statement, das jedes Release-Binary, jede CID-SBOM und jedes Maven-Central-Portal-Bundle
 abdeckt (das Zip und jede enthaltene Datei, benannt nach ihrem Repository-Pfad), signiert es schlüssellos mit Sigstore
-über die OIDC-Identität des Jobs und speichert das Bundle als `release.intoto.sigstore.json`. Auf github.com wird das
-Bundle außerdem als GitHub Artifact Attestation gespeichert (ein fehlgeschlagener Upload erzeugt nur eine Warnung). Die
+über die OIDC-Identität des Jobs und speichert das Bundle als `release.intoto.sigstore.json`. Auf github.com wird
+für dieselben Dateien außerdem ein zweites Statement mit dem Build-Typ von GitHub-Workflows signiert und als GitHub
+Artifact Attestation gespeichert (ein fehlgeschlagener Upload erzeugt nur eine Warnung). Die
 Signierung hält Repository und Workflow im öffentlichen Rekor-Transparenzlog fest; setze `CID_SIGSTORE_SIGN=false`, um
 das abzuschalten.
 

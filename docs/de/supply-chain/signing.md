@@ -38,7 +38,8 @@ und umgekehrt.
   `access.idTokens`; GitHub: `id-token: write`),
 - im öffentlichen Rekor-Transparenzlog festgehalten (das legt Repository- und Workflow-Namen offen; abschaltbar mit
   `CID_SIGSTORE_SIGN=false`),
-- auf github.com zusätzlich als GitHub Artifact Attestation gespeichert (`attestations: write`).
+- auf github.com ergänzt um eine GitHub Artifact Attestation derselben Dateien (separates Statement mit dem Build-Typ
+  von GitHub-Workflows, `attestations: write`).
 
 Die `.provenance.json`-Dateien der einzelnen Binaries werden in diesem Modus nicht veröffentlicht. Befehle zur
 Verifikation (cosign, `gh attestation verify`) stehen unter [Provenance](provenance.md#release-attestation).

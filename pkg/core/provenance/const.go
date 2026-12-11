@@ -15,9 +15,17 @@ const (
 
 	// PredicateType is the SLSA provenance predicate type (SLSA v1.0 / v1.1 share this URI).
 	PredicateType = "https://slsa.dev/provenance/v1"
-	// BuildType identifies the cid build type, which defines how to interpret external / internal parameters.
-	// Not versioned yet, see ROADMAP.md.
-	BuildType = "https://github.com/cidverse/cid"
+	// BuildType identifies the cid build type, its docs page defines how to interpret the parameters.
+	BuildType = "https://cidverse.github.io/cid/supply-chain/build-type-v1"
+	// annotation keys of subjects / resolved dependencies, prefixed as annotations aren't scoped by the build type
+	AnnotationModule        = "cid.module"
+	AnnotationStep          = "cid.step"
+	AnnotationType          = "cid.type"
+	AnnotationFormat        = "cid.format"
+	AnnotationFormatVersion = "cid.format_version"
+	AnnotationBundle        = "cid.bundle"
+	AnnotationVersion       = "cid.version"
+
 	// DefaultBuilderID is used when the CI platform does not provide a more specific builder identity (e.g. local runs).
 	DefaultBuilderID = "https://github.com/cidverse/cid"
 )

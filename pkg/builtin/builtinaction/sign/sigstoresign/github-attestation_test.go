@@ -2,6 +2,7 @@ package sigstoresign
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/common"
 	"github.com/cidverse/cid/pkg/core/actionsdk"
+	"github.com/cidverse/cid/pkg/core/provenance"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -99,8 +101,37 @@ func TestUploadGitHubAttestationInvalidBundle(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestSigstoreSignGitHubAttestation checks that the signed bundle is stored as github attestation and that a failed
-// upload doesn't fail the action.
+// testGitHubIDToken is an unsigned jwt with the workflow claims of a GitHub Actions OIDC token.
+func testGitHubIDToken(t *testing.T) string {
+	payload, err := json.Marshal(map[string]string{
+		"ref":                 "refs/tags/v1.0.0",
+		"sha":                 "0123456789abcdef0123456789abcdef01234567",
+		"repository":          "cidverse/cid",
+		"repository_id":       "1",
+		"repository_owner_id": "2",
+		"event_name":          "push",
+		"runner_environment":  "github-hosted",
+		"workflow_ref":        "cidverse/cid/.github/workflows/cid-release.yml@refs/tags/v1.0.0",
+		"job_workflow_ref":    "cidverse/cid/.github/workflows/cid-release.yml@refs/tags/v1.0.0",
+		"run_id":              "42",
+		"run_attempt":         "1",
+	})
+	require.NoError(t, err)
+	return "e30." + base64.RawURLEncoding.EncodeToString(payload) + ".sig"
+}
+
+func TestGitHubWorkflowClaims(t *testing.T) {
+	claims, err := githubWorkflowClaims(testGitHubIDToken(t))
+	require.NoError(t, err)
+	assert.Equal(t, "cidverse/cid", claims.Repository)
+	assert.Equal(t, "42", claims.RunID)
+
+	_, err = githubWorkflowClaims("id-token")
+	assert.Error(t, err)
+}
+
+// TestSigstoreSignGitHubAttestation checks that a github workflow provenance (not the release attestation, the api
+// rejects the cid build type) is uploaded as github attestation and that a failed upload doesn't fail the action.
 func TestSigstoreSignGitHubAttestation(t *testing.T) {
 	for _, status := range []int{http.StatusCreated, http.StatusNotFound} {
 		var uploaded []byte
@@ -133,12 +164,24 @@ func TestSigstoreSignGitHubAttestation(t *testing.T) {
 
 		action := Action{
 			Sdk:        sdk,
-			idToken:    func(context.Context, map[string]string) (string, error) { return "id-token", nil },
+			idToken:    func(context.Context, map[string]string) (string, error) { return testGitHubIDToken(t), nil },
 			newSigner:  func(string, string) (statementSigner, error) { return fakeSigner{}, nil },
 			httpClient: server.Client(),
 		}
 		require.NoError(t, action.Execute(), "status %d", status)
-		assert.JSONEq(t, string(stored), string(uploaded), "the stored bundle is uploaded as attestation")
+		require.NotEmpty(t, uploaded, "status %d", status)
+		assert.NotEqual(t, string(stored), string(uploaded), "the release attestation isn't uploaded")
+		var signed struct {
+			Signed struct {
+				Predicate struct {
+					BuildDefinition struct {
+						BuildType string `json:"buildType"`
+					} `json:"buildDefinition"`
+				} `json:"predicate"`
+			} `json:"signed"`
+		}
+		require.NoError(t, json.Unmarshal(uploaded, &signed))
+		assert.Equal(t, provenance.GitHubWorkflowBuildType, signed.Signed.Predicate.BuildDefinition.BuildType)
 
 		server.Close()
 	}

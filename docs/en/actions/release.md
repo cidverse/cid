@@ -55,8 +55,8 @@ Signs every binary, provenance, CID SBOM and `SHA256SUMS` with OpenPGP and store
 
 Creates one SLSA provenance statement covering every release binary, CID SBOM and Maven Central Portal bundle (the zip
 and every file in it, named by its repository path), signs it keyless with Sigstore using the job's OIDC identity, and
-stores the bundle as `release.intoto.sigstore.json`. On github.com the bundle is also stored as a GitHub artifact
-attestation (a failed upload only warns). Signing records the repository and workflow in the public Rekor
+stores the bundle as `release.intoto.sigstore.json`. On github.com a second statement of the GitHub workflow build type
+is signed for the same files and stored as GitHub artifact attestation (a failed upload only warns). Signing records the repository and workflow in the public Rekor
 transparency log; set `CID_SIGSTORE_SIGN=false` to opt out.
 
 Details: [Provenance](../supply-chain/provenance.md#release-attestation).

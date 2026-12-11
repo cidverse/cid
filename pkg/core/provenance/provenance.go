@@ -170,8 +170,8 @@ func redactStatement(statement string) ([]byte, error) {
 // subjectAnnotations records where the subject comes from, to map it to its release asset name.
 func subjectAnnotations(subject Subject, step Step) *structpb.Struct {
 	annotations := map[string]interface{}{}
-	putIfNotEmpty(annotations, "module", subject.Module)
-	putIfNotEmpty(annotations, "step", step.Slug)
+	putIfNotEmpty(annotations, AnnotationModule, subject.Module)
+	putIfNotEmpty(annotations, AnnotationStep, step.Slug)
 	if len(annotations) == 0 {
 		return nil
 	}
@@ -319,10 +319,10 @@ func resolvedDependencies(in Input) []*attestation.ResourceDescriptor {
 	}
 	slices.SortFunc(artifacts, func(a, b state.ActionArtifact) int { return strings.Compare(a.ArtifactID, b.ArtifactID) })
 	for _, artifact := range artifacts {
-		annotations := map[string]interface{}{"step": artifact.StepSlug, "type": artifact.Type}
-		putIfNotEmpty(annotations, "module", artifact.Module)
-		putIfNotEmpty(annotations, "format", artifact.Format)
-		putIfNotEmpty(annotations, "format_version", artifact.FormatVersion)
+		annotations := map[string]interface{}{AnnotationStep: artifact.StepSlug, AnnotationType: artifact.Type}
+		putIfNotEmpty(annotations, AnnotationModule, artifact.Module)
+		putIfNotEmpty(annotations, AnnotationFormat, artifact.Format)
+		putIfNotEmpty(annotations, AnnotationFormatVersion, artifact.FormatVersion)
 		annotationStruct, _ := structpb.NewStruct(annotations)
 
 		deps = append(deps, &attestation.ResourceDescriptor{
@@ -486,7 +486,7 @@ func referenceAnnotations(reference string, version string, digest map[string]st
 	if reference != "" && len(digest) > 0 {
 		annotations["org.opencontainers.image.ref.name"] = reference
 	}
-	putIfNotEmpty(annotations, "version", version)
+	putIfNotEmpty(annotations, AnnotationVersion, version)
 	if len(annotations) == 0 {
 		return nil
 	}

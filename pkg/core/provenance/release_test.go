@@ -78,12 +78,12 @@ func TestGenerateReleaseStatement(t *testing.T) {
 		map[string]interface{}{
 			"name":        "cid-cli.cdx.json",
 			"digest":      map[string]interface{}{"sha256": sbomSHA},
-			"annotations": map[string]interface{}{"module": "cli", "step": "sbom-merge-cli", "type": "sbom", "format": "cyclonedx-json"},
+			"annotations": map[string]interface{}{"cid.module": "cli", "cid.step": "sbom-merge-cli", "cid.type": "sbom", "cid.format": "cyclonedx-json"},
 		},
 		map[string]interface{}{
 			"name":        "server_linux_amd64",
 			"digest":      map[string]interface{}{"sha256": binarySHA},
-			"annotations": map[string]interface{}{"module": "server", "step": "go-build-server", "type": "binary"},
+			"annotations": map[string]interface{}{"cid.module": "server", "cid.step": "go-build-server", "cid.type": "binary"},
 		},
 	}, statement["subject"], "subjects are sorted by name")
 

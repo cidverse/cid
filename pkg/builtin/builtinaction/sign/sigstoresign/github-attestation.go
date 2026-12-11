@@ -2,6 +2,7 @@ package sigstoresign
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -9,6 +10,7 @@ import (
 	"time"
 
 	"github.com/cidverse/cid/pkg/core/actionsdk"
+	"github.com/cidverse/cid/pkg/core/provenance"
 	"github.com/google/go-github/v93/github"
 )
 
@@ -80,14 +82,53 @@ func uploadGitHubAttestation(ctx context.Context, httpClient *http.Client, targe
 	return result.ID, nil
 }
 
-// publishGitHubAttestation uploads the bundle as GitHub artifact attestation when running in GitHub Actions on
-// github.com. Failures only warn: attestations of private / internal repositories need GitHub Enterprise Cloud, and
-// the bundle is a release asset either way.
-func (a Action) publishGitHubAttestation(env map[string]string, bundle []byte) {
+// githubWorkflowClaims decodes the workflow claims of a GitHub Actions OIDC token. The signature isn't verified: the
+// token comes from the runner and Fulcio verifies it when issuing the signing certificate.
+func githubWorkflowClaims(idToken string) (provenance.GitHubWorkflowClaims, error) {
+	parts := strings.Split(idToken, ".")
+	if len(parts) != 3 {
+		return provenance.GitHubWorkflowClaims{}, fmt.Errorf("id token is no jwt")
+	}
+	payload, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(parts[1], "="))
+	if err != nil {
+		return provenance.GitHubWorkflowClaims{}, fmt.Errorf("failed to decode id token payload: %w", err)
+	}
+	var claims provenance.GitHubWorkflowClaims
+	if err = json.Unmarshal(payload, &claims); err != nil {
+		return provenance.GitHubWorkflowClaims{}, fmt.Errorf("failed to parse id token claims: %w", err)
+	}
+	return claims, nil
+}
+
+// publishGitHubAttestation signs the release statement converted to the GitHub workflow build type and
+// uploads it as GitHub artifact attestation when running in GitHub Actions on github.com. The API rejects other build
+// types, so the release attestation (cid build type) can't be uploaded itself. Failures only warn: attestations of
+// private / internal repositories need GitHub Enterprise Cloud, and the release attestation is a release asset either way.
+func (a Action) publishGitHubAttestation(env map[string]string, idToken string, signer statementSigner, releaseStatement []byte) {
 	target, ok := newGitHubAttestationTarget(env)
 	if !ok {
 		return
 	}
+	warn := func(message string, err error) {
+		_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "warn", Message: message, Context: map[string]interface{}{"error": err.Error()}})
+	}
+
+	claims, err := githubWorkflowClaims(idToken)
+	if err != nil {
+		warn("failed to read github workflow claims, skipping github artifact attestation", err)
+		return
+	}
+	statement, err := provenance.GenerateGitHubWorkflowStatement(releaseStatement, env["GITHUB_SERVER_URL"], claims)
+	if err != nil {
+		warn("failed to generate github workflow provenance, skipping github artifact attestation", err)
+		return
+	}
+	bundle, err := signer.SignStatement(statement)
+	if err != nil {
+		warn("failed to sign github workflow provenance, skipping github artifact attestation", err)
+		return
+	}
+	a.logTransparencyLogEntries(bundle)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -98,8 +139,8 @@ func (a Action) publishGitHubAttestation(env map[string]string, bundle []byte) {
 
 	id, err := uploadGitHubAttestation(ctx, client, target, bundle)
 	if err != nil {
-		_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "warn", Message: "failed to store release provenance as github artifact attestation", Context: map[string]interface{}{"error": err.Error()}})
+		warn("failed to store github workflow provenance as github artifact attestation", err)
 		return
 	}
-	_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "stored release provenance as github artifact attestation", Context: map[string]interface{}{"id": id, "url": fmt.Sprintf("%s/%s/attestations/%d", githubDotCom, target.Repository, id)}})
+	_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "stored github workflow provenance as github artifact attestation", Context: map[string]interface{}{"id": id, "url": fmt.Sprintf("%s/%s/attestations/%d", githubDotCom, target.Repository, id)}})
 }

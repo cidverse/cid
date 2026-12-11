@@ -37,7 +37,7 @@ type Action struct {
 func (a Action) Metadata() actionsdk.ActionMetadata {
 	return actionsdk.ActionMetadata{
 		Name:        "sigstore-sign",
-		Description: "Generates one SLSA provenance statement covering every release binary, SBOM and Maven Central Portal bundle (the zip and every file in it, named by its repository path), signs it keyless with Sigstore using the CI job's OIDC identity (GitHub Actions / GitLab CI) and stores the bundle as " + common.ReleaseAttestationFileName + ". On github.com the bundle is also stored as GitHub artifact attestation.",
+		Description: "Generates one SLSA provenance statement covering every release binary, SBOM and Maven Central Portal bundle (the zip and every file in it, named by its repository path), signs it keyless with Sigstore using the CI job's OIDC identity (GitHub Actions / GitLab CI) and stores the bundle as " + common.ReleaseAttestationFileName + ". On github.com a second statement of the GitHub workflow build type is signed and stored as GitHub artifact attestation.",
 		Category:    "publish",
 		Scope:       actionsdk.ActionScopeProject,
 		Rules: []actionsdk.ActionRule{
@@ -70,7 +70,7 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 				// github artifact attestation upload (runner-provided, GITHUB_TOKEN is passed to every generated job)
 				{
 					Name:        "GITHUB_TOKEN",
-					Description: "GitHub token with attestations: write, stores the bundle as GitHub artifact attestation.",
+					Description: "GitHub token with attestations: write, stores the GitHub workflow provenance as GitHub artifact attestation.",
 					Secret:      true,
 				},
 				{
@@ -249,7 +249,7 @@ func (a Action) Execute() (err error) {
 
 	_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "signed release provenance", Context: map[string]interface{}{"bundle": common.ReleaseAttestationFileName}})
 
-	a.publishGitHubAttestation(d.Env, bundle)
+	a.publishGitHubAttestation(d.Env, idToken, signer, statement)
 	return nil
 }
 
