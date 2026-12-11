@@ -118,8 +118,8 @@ github.com/cidverse/cidverseutils/hash v0.1.1-0.20261210162619-350474885fe4 h1:f
 github.com/cidverse/cidverseutils/hash v0.1.1-0.20261210162619-350474885fe4/go.mod h1:MiRf2odL+20YA8iFNU14BT3o5d/1IOku+yjMYCxzXxo=
 github.com/cidverse/cidverseutils/network v0.1.1-0.20261210162619-350474885fe4 h1:k+6v9+il4EKfBRFxrW5leM6svZXSxNmxrdST3qfdISc=
 github.com/cidverse/cidverseutils/network v0.1.1-0.20261210162619-350474885fe4/go.mod h1:LYPCE5T+fLI5LdZXwFWkVWnxheR1ppPpmxKtXKBqKsw=
-github.com/cidverse/cidverseutils/redact v0.1.0 h1:+6AshqcT9iZiTxB/zgxsn27BkLdUxyjnjf+x5INhWOQ=
-github.com/cidverse/cidverseutils/redact v0.1.0/go.mod h1:vmnvyZGgLGgrx0H0uzrm99qPtQWOziYlJ9Qmx0txHBo=
+github.com/cidverse/cidverseutils/redact v0.1.1-0.20261211201834-8a42f7ee4589 h1:Ka52TGJzcH2NIfO95I6zWwXwC3lJ21k2YpfscFG5tj8=
+github.com/cidverse/cidverseutils/redact v0.1.1-0.20261211201834-8a42f7ee4589/go.mod h1:i0KMH3EF0NJeRmIYUFYkaB7a/7zUC/jmKlxK/HNj3HE=
 github.com/cidverse/cidverseutils/version v0.1.1-0.20250420190557-91249a22dcfe h1:SQ2cObJj3i2ouZqQpMwH0RbtbvN74aKwcHKngG6zomI=
 github.com/cidverse/cidverseutils/version v0.1.1-0.20250420190557-91249a22dcfe/go.mod h1:8go8YXJTFNg36/otHM5ai2zOo+9EyS2S5mbdggGKK88=
 github.com/cidverse/cidverseutils/zerologconfig v0.1.2-0.20261008211605-afb6aea7d334 h1:l8vAIjgJQEcL7x6vPRpElS8hnoCPO9L+oydvfXvRC3g=

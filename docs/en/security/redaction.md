@@ -13,7 +13,8 @@ up in the CI log or in a report.
 | Variables whose **name** suggests a credential: contains `KEY`, `USER`, `PASS`, `PRIVATE`, `TOKEN`, `SECRET`, `AUTH`, `CREDENTIAL`, `JWT` or `CERT` | at startup, for values of 6 or more characters; `NCI_*`, `USER`, `USERNAME`, `LOGNAME`, `USERPROFILE`, `GPG_TTY` and `SSH_AUTH_SOCK` are excluded |
 | Registry mirror credentials | when the step runs, see [Operator configuration](../app/operator-config.md#credentials) |
 
-Each value is also protected in its JSON and XML escaped forms, so it is found in reports as well.
+Each value is also protected in its JSON and XML escaped forms, so it is found in reports as well, and in its base64
+and hex (lower and upper case) encodings. A value that is valid base64 is protected decoded as well.
 
 ## Where it applies
 
@@ -25,7 +26,8 @@ Each value is also protected in its JSON and XML escaped forms, so it is found i
 
 ## Limits
 
-- Only exact values are found. A secret a tool transforms (base64, split across lines, URL-encoded) is not.
+- Only exact values and the forms above are found. A secret that is encoded as part of a longer value (e.g. base64 of
+  `user:token`), split across lines (e.g. `xxd -p` wraps every 30 bytes) or otherwise transformed (URL-encoded) is not.
 - Binary content and artifacts other than reports are not redacted.
 - App renders (`cid app-run`, `cid app-server`) don't register project values, so renders of different repositories
   don't affect each other.

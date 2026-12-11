@@ -13,7 +13,9 @@ ausgibt, nicht im CI-Log oder in einem Report landet.
 | Variablen, deren **Name** auf Zugangsdaten hindeutet: enthält `KEY`, `USER`, `PASS`, `PRIVATE`, `TOKEN`, `SECRET`, `AUTH`, `CREDENTIAL`, `JWT` oder `CERT` | beim Start, für Werte ab 6 Zeichen; ausgenommen sind `NCI_*`, `USER`, `USERNAME`, `LOGNAME`, `USERPROFILE`, `GPG_TTY` und `SSH_AUTH_SOCK` |
 | Zugangsdaten von Registry-Mirrors | wenn der Step läuft, siehe [App-Konfiguration](../app/operator-config.md#credentials) |
 
-Jeder Wert ist auch in seiner JSON- und XML-escapten Form geschützt, sodass er auch in Reports gefunden wird.
+Jeder Wert ist auch in seiner JSON- und XML-escapten Form geschützt, sodass er auch in Reports gefunden wird, sowie in
+seiner Base64- und Hex-Kodierung (Klein- und Großbuchstaben). Ein Wert, der gültiges Base64 ist, ist auch dekodiert
+geschützt.
 
 ## Wo es greift {#where-it-applies}
 
@@ -25,8 +27,9 @@ Jeder Wert ist auch in seiner JSON- und XML-escapten Form geschützt, sodass er 
 
 ## Grenzen {#limits}
 
-- Nur exakte Werte werden gefunden. Ein Secret, das ein Tool umformt (base64, über Zeilen verteilt, URL-kodiert),
-  nicht.
+- Nur exakte Werte und die oben genannten Formen werden gefunden. Ein Secret, das als Teil eines längeren Werts kodiert
+  ist (z. B. Base64 von `user:token`), über Zeilen verteilt (z. B. bricht `xxd -p` alle 30 Bytes um) oder anders
+  umgeformt ist (URL-kodiert), nicht.
 - Binärinhalte und Artefakte außer Reports werden nicht geschwärzt.
 - App-Renders (`cid app-run`, `cid app-server`) registrieren keine Projektwerte, sodass sich Renders verschiedener
   Repositorys nicht gegenseitig beeinflussen.
