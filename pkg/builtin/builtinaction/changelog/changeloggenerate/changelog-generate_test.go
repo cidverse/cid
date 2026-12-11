@@ -164,6 +164,7 @@ func TestResolvePreviousRelease(t *testing.T) {
 func TestChangelogGenerateWithPreviousRelease(t *testing.T) {
 	sdk := common.TestSetup(t)
 	sdk.On("ProjectExecutionContextV1").Return(testProjectData(t, "", nil, 0), nil)
+	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.MalwareScanReportQuery}).Return([]*actionsdk.Artifact{}, nil).Maybe()
 	sdk.On("VCSReleasesV1", actionsdk.VCSReleasesRequest{}).Return([]actionsdk.VCSRelease{
 		{
 			Version: "1.2.0",
@@ -204,6 +205,7 @@ func TestChangelogGenerateWithPreviousRelease(t *testing.T) {
 func TestChangelogGenerateBranchRun(t *testing.T) {
 	sdk := common.TestSetup(t)
 	sdk.On("ProjectExecutionContextV1").Return(testProjectData(t, "main", []string{"discord.changelog"}, 0), nil)
+	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.MalwareScanReportQuery}).Return([]*actionsdk.Artifact{}, nil).Maybe()
 	sdk.On("VCSReleasesV1", actionsdk.VCSReleasesRequest{}).Return([]actionsdk.VCSRelease{
 		{
 			Version: "1.1.0",
@@ -237,6 +239,7 @@ func TestChangelogGenerateBranchRun(t *testing.T) {
 func TestChangelogGenerateFirstRelease(t *testing.T) {
 	sdk := common.TestSetup(t)
 	sdk.On("ProjectExecutionContextV1").Return(testProjectData(t, "", nil, 0), nil)
+	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.MalwareScanReportQuery}).Return([]*actionsdk.Artifact{}, nil).Maybe()
 	sdk.On("VCSReleasesV1", actionsdk.VCSReleasesRequest{}).Return([]actionsdk.VCSRelease{}, nil)
 	sdk.On("VCSCommitsV1", actionsdk.VCSCommitsRequest{
 		FromHash: "hash/abcdef123456",
@@ -259,6 +262,7 @@ func TestChangelogGenerateFirstRelease(t *testing.T) {
 func TestChangelogGenerateMissingPreviousTag(t *testing.T) {
 	sdk := common.TestSetup(t)
 	sdk.On("ProjectExecutionContextV1").Return(testProjectData(t, "", nil, 0), nil)
+	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.MalwareScanReportQuery}).Return([]*actionsdk.Artifact{}, nil).Maybe()
 	sdk.On("VCSReleasesV1", actionsdk.VCSReleasesRequest{}).Return([]actionsdk.VCSRelease{
 		{
 			Version: "1.2.0",
@@ -290,6 +294,7 @@ func TestChangelogGenerateCommitLimit(t *testing.T) {
 	})).Return(nil)
 
 	sdk.On("ProjectExecutionContextV1").Return(testProjectData(t, "", nil, 250), nil)
+	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.MalwareScanReportQuery}).Return([]*actionsdk.Artifact{}, nil).Maybe()
 	sdk.On("VCSReleasesV1", actionsdk.VCSReleasesRequest{}).Return([]actionsdk.VCSRelease{
 		{
 			Version: "1.1.0",
@@ -321,6 +326,7 @@ func TestChangelogGenerateCommitLimit(t *testing.T) {
 func TestChangelogGenerateDefaultCommitLimit(t *testing.T) {
 	sdk := common.TestSetup(t)
 	sdk.On("ProjectExecutionContextV1").Return(testProjectData(t, "", nil, 0), nil)
+	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.MalwareScanReportQuery}).Return([]*actionsdk.Artifact{}, nil).Maybe()
 	sdk.On("VCSReleasesV1", actionsdk.VCSReleasesRequest{}).Return([]actionsdk.VCSRelease{
 		{
 			Version: "1.1.0",
@@ -342,4 +348,47 @@ func TestChangelogGenerateDefaultCommitLimit(t *testing.T) {
 	action := Action{Sdk: sdk}
 	err := action.Execute()
 	assert.NoError(t, err)
+}
+
+func TestChangelogGenerateMalwareScans(t *testing.T) {
+	sdk := common.TestSetup(t)
+	sdk.On("ProjectExecutionContextV1").Return(testProjectData(t, "", []string{"github.changelog", "discord.changelog"}, 0), nil)
+	sdk.On("VCSReleasesV1", actionsdk.VCSReleasesRequest{}).Return([]actionsdk.VCSRelease{}, nil)
+	sdk.On("VCSCommitsV1", actionsdk.VCSCommitsRequest{
+		FromHash: "hash/abcdef123456",
+		ToHash:   "",
+		Limit:    1000,
+	}).Return([]*actionsdk.VCSCommit{
+		testCommit(),
+	}, nil)
+	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.MalwareScanReportQuery}).Return([]*actionsdk.Artifact{
+		{ArtifactID: "root|report|virustotal.malware-scan.json", Module: "root", Name: "virustotal.malware-scan.json", Type: "report", Format: "malware-scan"},
+		{ArtifactID: "root|report|clamav.malware-scan.json", Module: "root", Name: "clamav.malware-scan.json", Type: "report", Format: "malware-scan"},
+	}, nil)
+	sdk.On("ArtifactDownloadByteArrayV1", actionsdk.ArtifactDownloadByteArrayRequest{ID: "root|report|virustotal.malware-scan.json"}).Return(&actionsdk.ArtifactDownloadByteArrayResult{
+		Bytes: []byte(`{"scanner":{"id":"virustotal","name":"VirusTotal"},"scanned_at":"2026-12-11T10:00:00Z","results":[{"name":"linux_amd64","sha256":"abc","verdict":"suspicious","link":"https://www.virustotal.com/gui/file/abc","stats":{"malicious":1,"undetected":70}}]}`),
+	}, nil)
+	sdk.On("ArtifactDownloadByteArrayV1", actionsdk.ArtifactDownloadByteArrayRequest{ID: "root|report|clamav.malware-scan.json"}).Return(&actionsdk.ArtifactDownloadByteArrayResult{
+		Bytes: []byte(`{"scanner":{"id":"clamav","name":"ClamAV"},"scanned_at":"2026-12-11T10:00:00Z","results":[{"name":"linux_amd64","sha256":"abc","verdict":"clean"}]}`),
+	}, nil)
+	sdk.On("ArtifactUploadV1", actionsdk.ArtifactUploadRequest{
+		File: "github.changelog",
+		Content: "## Features\n- add cool new feature\n\n" +
+			"\n## Malware Scans\n" +
+			"\n### ClamAV\n\nResult at release time (2026-12-11).\n\n" +
+			"| File | SHA-256 | Result |\n| --- | --- | --- |\n" +
+			"| `linux_amd64` | `abc` | clean |\n" +
+			"\n### VirusTotal\n\nLinks show the current analysis; results can change over time.\n\n" +
+			"| File | SHA-256 | Result |\n| --- | --- | --- |\n" +
+			"| `linux_amd64` | `abc` | [analysis](https://www.virustotal.com/gui/file/abc) |\n",
+		Type: "changelog",
+	}).Return("", "", nil)
+	sdk.On("ArtifactUploadV1", mock.MatchedBy(func(request actionsdk.ArtifactUploadRequest) bool {
+		return request.File == "discord.changelog" &&
+			strings.Contains(request.Content, "**VirusTotal** (current analysis, results can change over time)\n- [linux_amd64](<https://www.virustotal.com/gui/file/abc>)\n") &&
+			strings.Contains(request.Content, "**ClamAV** (result at release time)\n- linux_amd64: clean\n")
+	})).Return("", "", nil)
+
+	action := Action{Sdk: sdk}
+	assert.NoError(t, action.Execute())
 }

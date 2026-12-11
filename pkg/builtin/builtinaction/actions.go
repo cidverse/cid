@@ -50,6 +50,7 @@ import (
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/upx/upxoptimize"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/uv/uvbuild"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/uv/uvtest"
+	"github.com/cidverse/cid/pkg/builtin/builtinaction/virustotal/virustotalscan"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/zizmor/zizmorscan"
 	"github.com/cidverse/cid/pkg/core/actionsdk"
 )
@@ -118,6 +119,8 @@ func GetActions(sdk actionsdk.SDKClient) map[string]actionsdk.Action {
 		zizmorscan.Action{Sdk: sdk},
 		// upx
 		upxoptimize.Action{Sdk: sdk},
+		// virustotal
+		virustotalscan.Action{Sdk: sdk},
 		// renovate
 		renovatelint.Action{Sdk: sdk},
 		// changelog

@@ -15,3 +15,21 @@
 {{ end -}}
 {{ end -}}
 {{ end -}}
+{{- if .MalwareScans }}
+## Malware Scans
+{{ range .MalwareScans }}
+### {{ .Scanner.Name }}
+
+{{ if .HasLinks -}}
+Links show the current analysis; results can change over time.
+{{- else -}}
+Result at release time ({{ .ScannedAt.Format "2006-01-02" }}).
+{{- end }}
+
+| File | SHA-256 | Result |
+| --- | --- | --- |
+{{ range .Results -}}
+| `{{ .Name }}` | `{{ .SHA256 }}` | {{ if .Link }}[analysis]({{ .Link }}){{ else }}{{ .Verdict }}{{ end }} |
+{{ end -}}
+{{ end -}}
+{{ end -}}

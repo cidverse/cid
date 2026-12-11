@@ -66,11 +66,16 @@ Details: [Provenance](../supply-chain/provenance.md#release-attestation).
 | | |
 | --- | --- |
 | Runs when | release |
+| Input | `report` / `malware-scan` (optional) |
 | Output | `changelog` |
 
 Generates release notes from the commits since the previous release. The default pattern parses
 [Conventional Commits](https://www.conventionalcommits.org/) (`type(scope)!: subject`), groups them by type and
-renders the templates `github.changelog`, `gitlab.changelog` and `discord.changelog`.
+renders the templates `github.changelog`, `gitlab.changelog` and `discord.changelog`. When a
+malware scanner such as [`virustotal-scan`](./scanning.md#virustotal-scan) ran, the templates get its
+[reports](./scanning.md#malware-scan-reports) as `.MalwareScans` (per scanner `Scanner`, `ScannedAt`, `HasLinks` and
+`Results`) and the default templates add a "Malware Scans" section.
+Projects can override the templates in `.cid/templates`.
 
 Workflow action `config` keys: `templates`, `commit_pattern`, `title_maps`, `note_keywords`, `issue_prefix`,
 `commit_limit` (default 1000).

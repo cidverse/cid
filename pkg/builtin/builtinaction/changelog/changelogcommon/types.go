@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/cidverse/cid/pkg/core/actionsdk"
+	"github.com/cidverse/cid/pkg/lib/malwarescan"
 )
 
 //go:embed templates/*
@@ -19,6 +20,8 @@ type TemplateData struct {
 	CommitGroups map[string][]*actionsdk.VCSCommit
 	NoteGroups   map[string][]string
 	Contributors map[string]ContributorData
+	// MalwareScans are the malware scan reports of the release binaries, one per scanner, empty when no scanner ran
+	MalwareScans []malwarescan.Report
 }
 
 type ContributorData struct {

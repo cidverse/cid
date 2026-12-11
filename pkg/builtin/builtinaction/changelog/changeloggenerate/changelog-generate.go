@@ -6,6 +6,7 @@ import (
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/changelog/changelogcommon"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/common"
 	"github.com/cidverse/cid/pkg/core/actionsdk"
+	"github.com/cidverse/cid/pkg/lib/malwarescan"
 
 	"time"
 
@@ -37,6 +38,14 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 		Access: actionsdk.ActionAccess{
 			Environment: []actionsdk.ActionAccessEnv{},
 			Executables: []actionsdk.ActionAccessExecutable{},
+		},
+		Input: actionsdk.ActionInput{
+			Artifacts: []actionsdk.ActionArtifactType{
+				{
+					Type:   malwarescan.ArtifactType,
+					Format: malwarescan.ArtifactFormat,
+				},
+			},
 		},
 		Output: actionsdk.ActionOutput{
 			Artifacts: []actionsdk.ActionArtifactType{
@@ -183,6 +192,7 @@ func (a Action) Execute() (err error) {
 	templateData.ProjectURL = d.Env["NCI_REPOSITORY_PROJECT_URL"]
 	templateData.ReleaseDate = time.Now()
 	templateData.Version = d.Env["NCI_COMMIT_REF_NAME"]
+	templateData.MalwareScans = common.MalwareScanReports(a.Sdk)
 
 	// render all templates
 	for _, templateFile := range cfg.Templates {

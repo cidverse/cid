@@ -17,3 +17,11 @@
 {{ end -}}
 {{ end -}}
 {{ end -}}
+{{- if .MalwareScans }}
+{{ range .MalwareScans -}}
+**{{ .Scanner.Name }}** {{ if .HasLinks }}(current analysis, results can change over time){{ else }}(result at release time){{ end }}
+{{ range .Results -}}
+- {{ if .Link }}[{{ .Name }}](<{{ .Link }}>){{ else }}{{ .Name }}: {{ .Verdict }}{{ end }}
+{{ end -}}
+{{ end -}}
+{{ end -}}

@@ -48,6 +48,7 @@ import (
 	// "github.com/cidverse/cid/pkg/builtin/builtinaction/trivy/trivyfsscan"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/uv/uvbuild"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/uv/uvtest"
+	"github.com/cidverse/cid/pkg/builtin/builtinaction/virustotal/virustotalscan"
 	"github.com/cidverse/cid/pkg/constants"
 	"github.com/cidverse/cid/pkg/core/catalog"
 )
@@ -232,6 +233,16 @@ func GetWorkflows() []catalog.Workflow {
 					// sonarqube
 					{
 						ID: sonarqubescan.URI,
+					},
+					// malware scan of release binaries, before they are published
+					{
+						ID: virustotalscan.URI,
+						Rules: []catalog.WorkflowRule{
+							{
+								Type:       "cel",
+								Expression: releaseBinariesExpression,
+							},
+						},
 					},
 					// zizmor
 					/*
