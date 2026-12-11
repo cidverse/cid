@@ -32,9 +32,9 @@ Der Generator rendert einen CI-Workflow pro Typ. Der Typ steht Regeln als `CID_W
 Oben verwendete Action-Regeln des Workflows:
 
 - **release**: `CID_WORKFLOW_TYPE == "release"`
-- **binaries**: Release, und das Projekt hat ein Modul vom Typ `gomod`, `cargo`, `gradle` oder `maven`
+- **binaries**: Release, und das Projekt hat ein Modul vom Typ `gomod`, `cargo`, `gradle` oder `maven` mit der Rolle `application`
 - **signable**: Release, und das Projekt hat ein Modul eines Build-Systems, das `syft-sbom` unterstützt (`gomod`,
-  `gradle`, `maven`, `npm`, `cargo`, `pyproject-poetry`, `pyproject-uv`, `dotnet`), damit keine SBOM unsigniert
+  `gradle`, `maven`, `npm`, `cargo`, `pyproject-poetry`, `pyproject-uv`, `dotnet`) mit der Rolle `application` oder `library`, damit keine SBOM unsigniert
   veröffentlicht wird
 
 Zusätzlich hat jede Action eigene Regeln (Build-System, benötigte Variablen, Host), siehe den

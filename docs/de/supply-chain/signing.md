@@ -3,7 +3,7 @@
 ## Checksummen {#checksums}
 
 `checksum-artifacts` läuft in Release-Workflows von Projekten mit einem `gomod`-, `cargo`-, `gradle`- oder
-`maven`-Modul. Es schreibt:
+`maven`-Modul der Rolle `application` (Bibliotheken erzeugen keine Binaries). Es schreibt:
 
 - `<asset>.sha256` pro Binary,
 - `SHA256SUMS` mit allen Binaries (Modul `root`).
@@ -16,8 +16,8 @@ sha256sum -c SHA256SUMS --ignore-missing
 
 ## Signiermethode wählen {#choosing-a-signing-method}
 
-Signiert wird in Release-Workflows von Projekten mit Binaries oder SBOMs (jedes Build-System, das `syft-sbom`
-unterstützt), damit keine SBOM unsigniert veröffentlicht wird. Höchstens eine der beiden Signier-Actions wird geplant:
+Signiert wird in Release-Workflows von Projekten mit Binaries oder SBOMs (Anwendungs- und Bibliotheksmodule jedes Build-Systems, das
+`syft-sbom` unterstützt), damit keine SBOM unsigniert veröffentlicht wird. Höchstens eine der beiden Signier-Actions wird geplant:
 
 | Bedingung (Planzeit) | Signierung |
 | --- | --- |

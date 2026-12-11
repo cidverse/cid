@@ -35,7 +35,7 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 		Rules: []actionsdk.ActionRule{
 			{
 				Type:       "cel",
-				Expression: `hasPrefix(ENV["NCI_REPOSITORY_REMOTE"], "https://gitlab.com/")`,
+				Expression: `NCI_REPOSITORY_HOST_TYPE == "gitlab"`, // incl. self-hosted, the api host comes from the remote
 			},
 		},
 		Access: actionsdk.ActionAccess{

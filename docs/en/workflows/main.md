@@ -32,9 +32,9 @@ The generator renders one CI workflow per type. The type is exposed to rules as 
 Workflow action rules used above:
 
 - **release**: `CID_WORKFLOW_TYPE == "release"`
-- **binaries**: release and the project has a `gomod`, `cargo`, `gradle` or `maven` module
+- **binaries**: release and the project has a `gomod`, `cargo`, `gradle` or `maven` module of role `application`
 - **signable**: release and the project has a module of a build system `syft-sbom` supports (`gomod`, `gradle`,
-  `maven`, `npm`, `cargo`, `pyproject-poetry`, `pyproject-uv`, `dotnet`), so no SBOM is released unsigned
+  `maven`, `npm`, `cargo`, `pyproject-poetry`, `pyproject-uv`, `dotnet`) with role `application` or `library`, so no SBOM is released unsigned
 
 On top of that every action has its own rules (build system, required variables, host), see the
 [action catalog](../actions/index.md).

@@ -32,7 +32,7 @@ Alle eingebauten Actions. `cid action list` gibt den Katalog der installierten C
 | `cargo-build` | build | module | build | `cargo` |
 | `cargo-test` | test | module | test | `cargo` |
 | `changelog-generate` | build | project | publish | Release |
-| `checksum-artifacts` | publish | project | publish | Release mit Binaries |
+| `checksum-artifacts` | publish | project | publish | Release mit einem Anwendungsmodul, das Binaries baut |
 | `codecov-upload` | sast | project | – | `CODECOV_TOKEN` gesetzt |
 | `dotnet-build` | build | module | build | `dotnet` |
 | `dotnet-test` | test | module | test | `dotnet` |
@@ -65,12 +65,12 @@ Alle eingebauten Actions. `cid action list` gibt den Katalog der installierten C
 | `poetry-test` | test | module | test | `pyproject-poetry` |
 | `renovate-lint` | sast | project | – | Renovate-Konfiguration vorhanden |
 | `rspress-build` | build | module | build | `rspress` |
-| `sbom-merge` | sbom | module | package | Release, SBOM-Build-Systeme |
+| `sbom-merge` | sbom | module | package | Release, SBOM-Build-Systeme, Anwendungs- / Bibliotheksmodule |
 | `semgrep-scan` | sast | project | scan | Branch-Build eines Projekts mit einem Modul, das keine statische Seite ist |
 | `sign-artifacts` | publish | project | publish | Release, `GPG_PRIVATE_KEY` gesetzt |
 | `sigstore-sign` | publish | project | publish | Release auf github.com / gitlab.com, kein `GPG_PRIVATE_KEY`, `CID_SIGSTORE_SIGN != "false"` |
 | `sonarqube-scan` | sast | project | scan | Branch-Build, `SONAR_TOKEN` gesetzt |
-| `syft-sbom` | sbom | module | package | Release, SBOM-Build-Systeme |
+| `syft-sbom` | sbom | module | package | Release, SBOM-Build-Systeme, Anwendungs- / Bibliotheksmodule |
 | `trivyfs-scan` | sast | project | scan | Branch-Build eines Projekts mit Modulen |
 | `uv-build` | build | module | build | `pyproject-uv` |
 | `uv-test` | test | module | test | `pyproject-uv` |

@@ -30,7 +30,8 @@ rules:
 | Variable | Description |
 | --- | --- |
 | `PROJECT_BUILD_SYSTEMS` | build systems of all modules |
-| `PROJECT_MODULE_ROLES` | roles of all modules with a build system (`site`, `library`, `application`, `test`, `unknown`) |
+| `PROJECT_MODULE_ROLES` | roles of all modules with a build system (`site`, `library`, `application`, `test`) |
+| `PROJECT_BUILD_SYSTEM_ROLES` | `<build-system>:<role>` of all modules with a build system (e.g. `gomod:application`) |
 | `PROJECT_SPECIFICATION_TYPES` | specification types of all modules |
 | `PROJECT_CONFIG_TYPES` | config types of all modules (e.g. `renovate`, `github-workflow`) |
 | `PROJECT_DEPLOYMENT_TYPES` | deployment types of all modules |

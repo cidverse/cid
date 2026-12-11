@@ -8,6 +8,7 @@ import (
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/cargo/cargotest"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/changelog/changeloggenerate"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/checksum/checksumartifacts"
+	"github.com/cidverse/cid/pkg/builtin/builtinaction/common"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/dotnet/dotnetbuild"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/dotnet/dotnettest"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/github/githubpagespublish"
@@ -51,14 +52,13 @@ import (
 	"github.com/cidverse/cid/pkg/core/catalog"
 )
 
-// releaseBinariesExpression selects release workflows of projects with binary producing build systems (go-build /
-// cargo-build, gradle-build / maven-build for executable jars), used for the actions that checksum release binaries.
-// Library-only java projects get a checksum step that finds no binary and skips.
-const releaseBinariesExpression = `CID_WORKFLOW_TYPE == "release" && PROJECT_BUILD_SYSTEMS.exists(b, b in ["gomod", "cargo", "gradle", "maven"])`
+// releaseBinariesExpression selects release workflows of projects with an application module of a binary producing build
+// system (go-build / cargo-build, gradle-build / maven-build for executable jars), used for the checksum action.
+var releaseBinariesExpression = `CID_WORKFLOW_TYPE == "release" && ` + common.ProjectBuildSystemRoleExpression([]string{"gomod", "cargo", "gradle", "maven"}, common.BinaryRoles)
 
-// releaseSignExpression selects release workflows of projects with binaries (gomod / cargo / gradle / maven) or SBOMs (every syft-sbom
-// build system, which includes gomod / cargo), used for the signing actions so no SBOM is released unsigned.
-var releaseSignExpression = `CID_WORKFLOW_TYPE == "release" && PROJECT_BUILD_SYSTEMS.exists(b, b in ` + syftsbom.BuildSystemsCELList() + `)`
+// releaseSignExpression selects release workflows of projects with an application or library module of a syft-sbom build system
+// (binaries or SBOMs), used for the signing actions so no SBOM is released unsigned.
+var releaseSignExpression = `CID_WORKFLOW_TYPE == "release" && ` + common.ProjectBuildSystemRoleExpression(syftsbom.BuildSystems, common.SBOMRoles)
 
 func GetWorkflows() []catalog.Workflow {
 	var workflows []catalog.Workflow

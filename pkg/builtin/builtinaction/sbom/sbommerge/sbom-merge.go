@@ -48,7 +48,7 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 		Rules: []actionsdk.ActionRule{
 			{
 				Type:       "cel",
-				Expression: `MODULE_BUILD_SYSTEM in ` + syftsbom.BuildSystemsCELList(),
+				Expression: syftsbom.RuleExpression(),
 			},
 		},
 		Access: actionsdk.ActionAccess{

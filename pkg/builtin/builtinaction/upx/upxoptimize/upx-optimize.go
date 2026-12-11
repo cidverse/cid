@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/cidverse/cid/pkg/builtin/builtinaction/common"
 	"github.com/cidverse/cid/pkg/core/actionsdk"
 )
 
@@ -36,7 +37,7 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 		Rules: []actionsdk.ActionRule{
 			{
 				Type:       "cel",
-				Expression: `MODULE_BUILD_SYSTEM == "gomod"`,
+				Expression: `MODULE_BUILD_SYSTEM == "gomod" && ` + common.ModuleRoleExpression(common.BinaryRoles),
 			},
 		},
 		Access: actionsdk.ActionAccess{

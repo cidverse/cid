@@ -2,7 +2,7 @@
 
 ## Checksums
 
-`checksum-artifacts` runs in release workflows of projects with a `gomod`, `cargo`, `gradle` or `maven` module. It
+`checksum-artifacts` runs in release workflows of projects with a `gomod`, `cargo`, `gradle` or `maven` module of role `application` (libraries produce no binaries). It
 writes:
 
 - `<asset>.sha256` per binary,
@@ -16,7 +16,7 @@ sha256sum -c SHA256SUMS --ignore-missing
 
 ## Choosing a signing method
 
-Signing runs in release workflows of projects with binaries or SBOMs (every build system `syft-sbom` supports), so no
+Signing runs in release workflows of projects with binaries or SBOMs (application and library modules of every build system `syft-sbom` supports), so no
 SBOM is released unsigned. At most one of the two signing actions is planned:
 
 | Condition (plan time) | Signing |

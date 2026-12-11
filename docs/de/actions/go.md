@@ -51,7 +51,7 @@ Führt golangci-lint mit der Konfiguration des Projekts aus.
 
 ## upx-optimize {#upx-optimize}
 
-Komprimiert die Go-Binaries des Moduls mit [UPX](https://upx.github.io/).
+Komprimiert die Go-Binaries des Moduls mit [UPX](https://upx.github.io/). Läuft für `gomod`-Module der Rolle `application`.
 
 | | |
 | --- | --- |

@@ -6,6 +6,9 @@ import (
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/common"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/golang/gocommon"
 	"github.com/cidverse/cid/pkg/core/actionsdk"
+	"github.com/cidverse/cid/pkg/core/catalog"
+	"github.com/cidverse/cid/pkg/core/rules"
+	"github.com/cidverse/repoanalyzer/analyzerapi"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -59,4 +62,18 @@ func TestIsSupported(t *testing.T) {
 	assert.False(t, IsSupported("darwin_amd64"))
 	assert.False(t, IsSupported("windows_arm64.exe"))
 	assert.False(t, IsSupported("freebsd_amd64"))
+}
+
+func TestMetadataOnlyRunsForGoApplications(t *testing.T) {
+	rule := catalog.WorkflowRule{
+		Type:       catalog.WorkflowExpressionCEL,
+		Expression: Action{}.Metadata().Rules[0].Expression,
+	}
+	matches := func(module *analyzerapi.ProjectModule) bool {
+		return rules.EvaluateRule(rule, rules.GetModuleRuleContext(map[string]string{}, module))
+	}
+
+	assert.True(t, matches(&analyzerapi.ProjectModule{BuildSystem: "gomod", Role: analyzerapi.ModuleRoleApplication}))
+	assert.False(t, matches(&analyzerapi.ProjectModule{BuildSystem: "gomod", Role: analyzerapi.ModuleRoleLibrary}))
+	assert.False(t, matches(&analyzerapi.ProjectModule{BuildSystem: "cargo", Role: analyzerapi.ModuleRoleApplication}))
 }

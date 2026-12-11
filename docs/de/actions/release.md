@@ -94,7 +94,7 @@ Pre-Release markiert.
 
 | | |
 | --- | --- |
-| Läuft, wenn | Release, `NCI_REPOSITORY_REMOTE` auf `https://gitlab.com/` |
+| Läuft, wenn | Release auf GitLab (gitlab.com oder selbst gehostet) |
 | Env | `CI_JOB_TOKEN` (bevorzugt), `GITLAB_TOKEN` (Personal Access Token) oder `GITLAB_BOT_TOKEN` (Projekt-Bot) |
 
 Lädt jedes Release-Asset in die Generic Package Registry des Projekts hoch (ein Paket pro Modul, Version = Release) und

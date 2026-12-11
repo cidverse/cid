@@ -50,7 +50,7 @@ Runs golangci-lint with the project's configuration.
 
 ## upx-optimize
 
-Compresses the module's Go binaries with [UPX](https://upx.github.io/).
+Compresses the module's Go binaries with [UPX](https://upx.github.io/). Runs for `gomod` modules of role `application`.
 
 | | |
 | --- | --- |

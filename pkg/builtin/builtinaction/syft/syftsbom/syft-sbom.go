@@ -13,13 +13,13 @@ const URI = "builtin://actions/syft-sbom"
 // BuildSystems are the module build systems syft-sbom generates SBOMs for.
 var BuildSystems = []string{"gomod", "gradle", "maven", "npm", "cargo", "pyproject-poetry", "pyproject-uv", "dotnet"}
 
-// BuildSystemsCELList returns BuildSystems as a CEL list literal, e.g. `["gomod", "gradle"]`.
-func BuildSystemsCELList() string {
+// RuleExpression selects the modules syft-sbom and sbom-merge run for
+func RuleExpression() string {
 	quoted := make([]string, len(BuildSystems))
 	for i, bs := range BuildSystems {
 		quoted[i] = fmt.Sprintf("%q", bs)
 	}
-	return "[" + strings.Join(quoted, ", ") + "]"
+	return `MODULE_BUILD_SYSTEM in [` + strings.Join(quoted, ", ") + `] && ` + common.ModuleRoleExpression(common.SBOMRoles)
 }
 
 type Action struct {
@@ -38,7 +38,7 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 		Rules: []actionsdk.ActionRule{
 			{
 				Type:       "cel",
-				Expression: `MODULE_BUILD_SYSTEM in ` + BuildSystemsCELList(),
+				Expression: RuleExpression(),
 			},
 		},
 		Access: actionsdk.ActionAccess{

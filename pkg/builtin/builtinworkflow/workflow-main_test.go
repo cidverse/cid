@@ -45,18 +45,26 @@ func TestChecksumOnlyRunsForBinaryBuildSystems(t *testing.T) {
 	matches := func(workflowType string, modules []*analyzerapi.ProjectModule) bool {
 		return workflowActionMatches(t, checksumartifacts.URI, workflowType, modules)
 	}
+	app := func(bs analyzerapi.ProjectBuildSystem) *analyzerapi.ProjectModule {
+		return &analyzerapi.ProjectModule{BuildSystem: bs, Role: analyzerapi.ModuleRoleApplication}
+	}
+	lib := func(bs analyzerapi.ProjectBuildSystem) *analyzerapi.ProjectModule {
+		return &analyzerapi.ProjectModule{BuildSystem: bs, Role: analyzerapi.ModuleRoleLibrary}
+	}
 
-	assert.True(t, matches("release", []*analyzerapi.ProjectModule{{BuildSystem: "gomod"}}))
-	assert.True(t, matches("release", []*analyzerapi.ProjectModule{{BuildSystem: "cargo"}}))
-	assert.True(t, matches("release", []*analyzerapi.ProjectModule{{BuildSystem: "maven"}, {BuildSystem: "gomod"}}))
+	assert.True(t, matches("release", []*analyzerapi.ProjectModule{app("gomod")}))
+	assert.True(t, matches("release", []*analyzerapi.ProjectModule{app("cargo")}))
+	assert.True(t, matches("release", []*analyzerapi.ProjectModule{lib("maven"), app("gomod")}))
 	// executable jars
-	assert.True(t, matches("release", []*analyzerapi.ProjectModule{{BuildSystem: "maven"}}))
-	assert.True(t, matches("release", []*analyzerapi.ProjectModule{{BuildSystem: "gradle"}}))
-	// nothing to checksum without a binary producing module
+	assert.True(t, matches("release", []*analyzerapi.ProjectModule{app("maven")}))
+	assert.True(t, matches("release", []*analyzerapi.ProjectModule{app("gradle")}))
+	// nothing to checksum without a binary producing application module
 	assert.False(t, matches("release", nil))
-	assert.False(t, matches("release", []*analyzerapi.ProjectModule{{BuildSystem: "npm"}}))
+	assert.False(t, matches("release", []*analyzerapi.ProjectModule{app("npm")}))
+	assert.False(t, matches("release", []*analyzerapi.ProjectModule{lib("gomod"), lib("maven")}))
+	assert.False(t, matches("release", []*analyzerapi.ProjectModule{lib("gomod"), app("npm")}))
 	// release workflows only
-	assert.False(t, matches("main", []*analyzerapi.ProjectModule{{BuildSystem: "gomod"}}))
+	assert.False(t, matches("main", []*analyzerapi.ProjectModule{app("gomod")}))
 }
 
 func TestSignActionsRunForBinaryAndSBOMBuildSystems(t *testing.T) {
@@ -65,18 +73,22 @@ func TestSignActionsRunForBinaryAndSBOMBuildSystems(t *testing.T) {
 			matches := func(workflowType string, modules []*analyzerapi.ProjectModule) bool {
 				return workflowActionMatches(t, actionID, workflowType, modules)
 			}
+			app := func(bs analyzerapi.ProjectBuildSystem) *analyzerapi.ProjectModule {
+				return &analyzerapi.ProjectModule{BuildSystem: bs, Role: analyzerapi.ModuleRoleApplication}
+			}
 
-			assert.True(t, matches("release", []*analyzerapi.ProjectModule{{BuildSystem: "gomod"}}))
-			assert.True(t, matches("release", []*analyzerapi.ProjectModule{{BuildSystem: "cargo"}}))
-			// sboms (syft-sbom / build plugins) are signed too
-			assert.True(t, matches("release", []*analyzerapi.ProjectModule{{BuildSystem: "maven"}}))
-			assert.True(t, matches("release", []*analyzerapi.ProjectModule{{BuildSystem: "gradle"}}))
-			assert.True(t, matches("release", []*analyzerapi.ProjectModule{{BuildSystem: "npm"}}))
+			assert.True(t, matches("release", []*analyzerapi.ProjectModule{app("gomod")}))
+			assert.True(t, matches("release", []*analyzerapi.ProjectModule{app("cargo")}))
+			// sboms (syft-sbom / build plugins) are signed too, libraries included
+			assert.True(t, matches("release", []*analyzerapi.ProjectModule{app("maven")}))
+			assert.True(t, matches("release", []*analyzerapi.ProjectModule{{BuildSystem: "gradle", Role: analyzerapi.ModuleRoleLibrary}}))
+			assert.True(t, matches("release", []*analyzerapi.ProjectModule{app("npm")}))
 			// nothing to sign
 			assert.False(t, matches("release", nil))
-			assert.False(t, matches("release", []*analyzerapi.ProjectModule{{BuildSystem: "helm"}}))
+			assert.False(t, matches("release", []*analyzerapi.ProjectModule{app("helm")}))
+			assert.False(t, matches("release", []*analyzerapi.ProjectModule{{BuildSystem: "npm", Role: analyzerapi.ModuleRoleSite}}))
 			// release workflows only
-			assert.False(t, matches("main", []*analyzerapi.ProjectModule{{BuildSystem: "gomod"}}))
+			assert.False(t, matches("main", []*analyzerapi.ProjectModule{app("gomod")}))
 		})
 	}
 }
@@ -84,11 +96,15 @@ func TestSignActionsRunForBinaryAndSBOMBuildSystems(t *testing.T) {
 // TestSignCoversSyftBuildSystems: every module syft-sbom runs for in a release must also enable signing.
 func TestSignCoversSyftBuildSystems(t *testing.T) {
 	for _, bs := range syftsbom.BuildSystems {
-		for _, actionID := range []string{signartifacts.URI, sigstoresign.URI} {
-			ctx := rules.GetProjectRuleContext(map[string]string{}, nil)
-			ctx["PROJECT_BUILD_SYSTEMS"] = []string{bs}
-			ctx["CID_WORKFLOW_TYPE"] = "release"
-			assert.True(t, rules.AnyRuleMatches(workflowActionRules(t, actionID), ctx), "%s: %s", actionID, bs)
+		for _, role := range []analyzerapi.ModuleRole{analyzerapi.ModuleRoleApplication, analyzerapi.ModuleRoleLibrary, analyzerapi.ModuleRoleSite, analyzerapi.ModuleRoleTest} {
+			module := &analyzerapi.ProjectModule{BuildSystem: analyzerapi.ProjectBuildSystem(bs), Role: role}
+			syftRule := catalog.WorkflowRule{Type: catalog.WorkflowExpressionCEL, Expression: syftsbom.RuleExpression()}
+			if !rules.EvaluateRule(syftRule, rules.GetModuleRuleContext(map[string]string{}, module)) {
+				continue
+			}
+			for _, actionID := range []string{signartifacts.URI, sigstoresign.URI} {
+				assert.True(t, workflowActionMatches(t, actionID, "release", []*analyzerapi.ProjectModule{module}), "%s: %s/%s", actionID, bs, role)
+			}
 		}
 	}
 }

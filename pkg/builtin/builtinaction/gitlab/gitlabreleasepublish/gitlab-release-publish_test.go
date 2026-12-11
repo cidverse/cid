@@ -7,6 +7,8 @@ import (
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/common"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/gitlab/gitlabcommon"
 	"github.com/cidverse/cid/pkg/core/actionsdk"
+	"github.com/cidverse/cid/pkg/core/catalog"
+	"github.com/cidverse/cid/pkg/core/rules"
 
 	"testing"
 
@@ -86,4 +88,17 @@ func TestGitLabReleasePublishSelfHosted(t *testing.T) {
 	action := Action{Sdk: sdk}
 	err := action.Execute()
 	assert.NoError(t, err)
+}
+
+func TestMetadataRunsOnSelfHostedGitLab(t *testing.T) {
+	rule := catalog.WorkflowRule{
+		Type:       catalog.WorkflowExpressionCEL,
+		Expression: Action{}.Metadata().Rules[0].Expression,
+	}
+	matches := func(hostType string) bool {
+		return rules.EvaluateRule(rule, rules.GetProjectRuleContext(map[string]string{"NCI_REPOSITORY_HOST_TYPE": hostType, "NCI_REPOSITORY_HOST_SERVER": "gitlab.example.com"}, nil))
+	}
+
+	assert.True(t, matches("gitlab"))
+	assert.False(t, matches("github"))
 }
