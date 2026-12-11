@@ -29,6 +29,8 @@ var gitlabNetworkAllowList = []actionsdk.ActionAccessNetwork{
 	{Host: "pkg-containers.githubusercontent.com:443", HTTPRules: actionsdk.HTTPReadOnly(), Registry: actionsdk.RegistryCIDOCI},
 	// gitlab.com registry blob cdn (cid container images in gitlab.com jobs, CI_REGISTRY itself is allowed at runtime)
 	{Host: "cdn.registry.gitlab-static.net:443", HTTPRules: actionsdk.HTTPReadOnly()},
+	// gitlab.com registry blob bucket, redirect target instead of the cdn for requests from within GCP (gitlab.com runners)
+	{Host: "storage.googleapis.com:443", HTTPRules: actionsdk.HTTPReadOnly("/gitlab-gprd-registry/**")},
 }
 
 var gitlabWorkflowDependencyList = []dependency.Dependency{

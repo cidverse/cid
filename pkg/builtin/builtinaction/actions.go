@@ -47,6 +47,7 @@ import (
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/sonarqube/sonarqubescan"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/syft/syftsbom"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/trivy/trivyfsscan"
+	"github.com/cidverse/cid/pkg/builtin/builtinaction/upx/upxoptimize"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/uv/uvbuild"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/uv/uvtest"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/zizmor/zizmorscan"
@@ -115,6 +116,8 @@ func GetActions(sdk actionsdk.SDKClient) map[string]actionsdk.Action {
 		trivyfsscan.Action{Sdk: sdk},
 		// zizmor
 		zizmorscan.Action{Sdk: sdk},
+		// upx
+		upxoptimize.Action{Sdk: sdk},
 		// renovate
 		renovatelint.Action{Sdk: sdk},
 		// changelog

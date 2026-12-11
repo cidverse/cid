@@ -48,3 +48,19 @@ um.
 | Output | `report`: `sarif` (zu GitHub Code Scanning hochgeladen / für GitLab umgewandelt) |
 
 Führt golangci-lint mit der Konfiguration des Projekts aus.
+
+## upx-optimize {#upx-optimize}
+
+Komprimiert die Go-Binaries des Moduls mit [UPX](https://upx.github.io/).
+
+| | |
+| --- | --- |
+| Stage | noch nicht Teil des `main`-Workflows |
+| Tools | `upx` (>= 4.2.4) |
+| Input | `binary` / `go` |
+| Output | `binary` / `go` (+ `attestation/provenance` pro Binary) |
+
+- Führt `upx --best --lzma` für jedes `go-build`-Binary des Moduls aus und speichert das Ergebnis unter derselben
+  Artefakt-ID, sodass das komprimierte Binary das Original ersetzt.
+- Nur `linux_{386,amd64,arm,arm64,mips,mipsle,ppc64le}`- und `windows_{386,amd64}`-Binaries werden komprimiert; andere
+  Ziele (z. B. darwin, wo das Packen die Code-Signatur zerstört) werden übersprungen.

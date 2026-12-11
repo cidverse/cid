@@ -47,3 +47,19 @@ Runs `go test -json -parallel=4 -timeout 10m ./...` with coverage and converts t
 | Output | `report`: `sarif` (uploaded to GitHub code scanning / converted for GitLab) |
 
 Runs golangci-lint with the project's configuration.
+
+## upx-optimize
+
+Compresses the module's Go binaries with [UPX](https://upx.github.io/).
+
+| | |
+| --- | --- |
+| Stage | not part of the `main` workflow yet |
+| Tools | `upx` (>= 4.2.4) |
+| Input | `binary` / `go` |
+| Output | `binary` / `go` (+ `attestation/provenance` per binary) |
+
+- Runs `upx --best --lzma` on every `go-build` binary of the module and stores the result under the same artifact id,
+  so the compressed binary replaces the original.
+- Only `linux_{386,amd64,arm,arm64,mips,mipsle,ppc64le}` and `windows_{386,amd64}` binaries are compressed; other
+  targets (e.g. darwin, where packing breaks code signing) are skipped.
