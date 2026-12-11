@@ -59,7 +59,7 @@ Erstellt ein SLSA-Provenance-Statement, das jedes Release-Binary, jede CID-SBOM 
 abdeckt (das Zip und jede enthaltene Datei, benannt nach ihrem Repository-Pfad), signiert es schlüssellos mit Sigstore
 über die OIDC-Identität des Jobs und speichert das Bundle als `release.intoto.sigstore.json`. Auf github.com wird
 für dieselben Dateien außerdem ein zweites Statement mit dem Build-Typ von GitHub-Workflows signiert und als GitHub
-Artifact Attestation gespeichert (ein fehlgeschlagener Upload erzeugt nur eine Warnung). Die
+Artifact Attestation gespeichert (ein fehlgeschlagener Upload lässt die Action fehlschlagen). Die
 Signierung hält Repository und Workflow im öffentlichen Rekor-Transparenzlog fest; setze `CID_SIGSTORE_SIGN=false`, um
 das abzuschalten.
 
@@ -70,7 +70,7 @@ Details: [Provenance](../supply-chain/provenance.md#release-attestation).
 | | |
 | --- | --- |
 | Läuft, wenn | Release |
-| Input | `report` / `malware-scan` (optional) |
+| Input | `report` / `malware-scan`, `signature` / `sigstore` (optional) |
 | Output | `changelog` |
 
 Erzeugt Release Notes aus den Commits seit dem vorherigen Release. Das Standardmuster parst
@@ -78,7 +78,11 @@ Erzeugt Release Notes aus den Commits seit dem vorherigen Release. Das Standardm
 rendert die Templates `github.changelog`, `gitlab.changelog` und `discord.changelog`. Wenn
 ein Malware-Scanner wie [`virustotal-scan`](./scanning.md#virustotal-scan) gelaufen ist, erhalten die Templates dessen
 [Reports](./scanning.md#malware-scan-reports) als `.MalwareScans` (pro Scanner `Scanner`, `ScannedAt`, `HasLinks` und
-`Results`), und die Standard-Templates fügen einen Abschnitt „Malware Scans“ hinzu. Projekte können die Templates in `.cid/templates` überschreiben.
+`Results`), und die Standard-Templates fügen einen Abschnitt „Malware Scans“ hinzu. Wenn
+[`sigstore-sign`](#sigstore-sign) die Release-Attestation signiert hat (github.com / gitlab.com), erhalten die Templates
+`.Verification` (`Bundle`, `Repository`, `GitHub`, `CertificateIdentityRegexp`, `CertificateOIDCIssuer`), und die
+Standard-Templates fügen einen Abschnitt „Verify Release Assets“ hinzu: `gh attestation verify` und
+`cosign verify-blob-attestation` auf GitHub, `cosign verify-blob-attestation` auf GitLab. Projekte können die Templates in `.cid/templates` überschreiben.
 
 `config`-Keys der Workflow-Action: `templates`, `commit_pattern`, `title_maps`, `note_keywords`, `issue_prefix`,
 `commit_limit` (Standard 1000).

@@ -43,6 +43,9 @@ const SignableArtifactQuery = `(artifact_type == "binary" || ` + releaseSBOMQuer
 // Maven Central Portal bundles (the zip and every file in it).
 const SigstoreSubjectQuery = `(` + SignableArtifactQuery + ` || artifact_type == "` + ArtifactTypeMavenBundle + `")`
 
+// ReleaseAttestationQuery selects the sigstore bundles, filter with IsReleaseAttestation.
+const ReleaseAttestationQuery = `artifact_type == "signature" && format == "sigstore"`
+
 // IsReleaseAttestation reports whether the artifact is the signed release attestation (ReleaseAttestationFileName).
 func IsReleaseAttestation(artifact *actionsdk.Artifact) bool {
 	return artifact.Type == "signature" && artifact.Format == "sigstore" && artifact.Name == ReleaseAttestationFileName

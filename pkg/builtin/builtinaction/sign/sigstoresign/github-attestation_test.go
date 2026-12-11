@@ -131,7 +131,7 @@ func TestGitHubWorkflowClaims(t *testing.T) {
 }
 
 // TestSigstoreSignGitHubAttestation checks that a github workflow provenance (not the release attestation, the api
-// rejects the cid build type) is uploaded as github attestation and that a failed upload doesn't fail the action.
+// rejects the cid build type) is uploaded as github attestation and that a failed upload fails the action.
 func TestSigstoreSignGitHubAttestation(t *testing.T) {
 	for _, status := range []int{http.StatusCreated, http.StatusNotFound} {
 		var uploaded []byte
@@ -168,7 +168,12 @@ func TestSigstoreSignGitHubAttestation(t *testing.T) {
 			newSigner:  func(string, string) (statementSigner, error) { return fakeSigner{}, nil },
 			httpClient: server.Client(),
 		}
-		require.NoError(t, action.Execute(), "status %d", status)
+		err := action.Execute()
+		if status == http.StatusCreated {
+			require.NoError(t, err)
+		} else {
+			require.Error(t, err, "a failed upload fails the action")
+		}
 		require.NotEmpty(t, uploaded, "status %d", status)
 		assert.NotEqual(t, string(stored), string(uploaded), "the release attestation isn't uploaded")
 		var signed struct {

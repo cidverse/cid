@@ -42,11 +42,12 @@ resolved dependencies, run details and annotations are described on [CID build t
 - The statement is signed keyless as DSSE envelope (payload type `application/vnd.in-toto+json`) with the job's OIDC
   identity, recorded in Rekor and timestamped.
 
-Verify any release file with that one bundle (cosign 2.4+ / 3):
+Verify any release file with that one bundle (cosign 3.0.6+: earlier versions don't check the predicate type of
+these bundles, and `--new-bundle-format` is the default since 3.0):
 
 ```bash
 cosign verify-blob-attestation \
-  --bundle release.intoto.sigstore.json --new-bundle-format \
+  --bundle release.intoto.sigstore.json \
   --type slsaprovenance1 \
   --certificate-identity-regexp '^https://github.com/<owner>/<repo>/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
@@ -72,8 +73,10 @@ provenance, tools), builder version / dependencies and run timestamps; the CID i
 external parameter. `release.intoto.sigstore.json` stays the reference release attestation. It is listed
 under the repository's *Attestations* and `gh attestation verify <file> --repo <owner>/<repo>` finds it by the file's
 digest without `--bundle`. The job gets `attestations: write` through the action's `attestations` resource. A failed
-upload only logs a warning: attestations of private / internal repositories need GitHub Enterprise Cloud, and GitHub
-Enterprise Server has none (the upload is skipped there). The bundle is signed with the public-good Sigstore instance
+upload fails `sigstore-sign`, and with it the release, as the release notes point to `gh attestation verify`.
+Attestations of private / internal repositories need GitHub Enterprise Cloud, so those projects need it or have to
+opt out of Sigstore signing (`CID_SIGSTORE_SIGN=false`). GitHub Enterprise Server has no artifact attestations, the
+upload is skipped there. The bundle is signed with the public-good Sigstore instance
 in every case, never with GitHub's private one.
 
 ## Java libraries (Maven / Gradle)
@@ -98,7 +101,7 @@ OIDC identity: GitLab jobs get `id_tokens: SIGSTORE_ID_TOKEN` (`aud: sigstore`),
 `id-token: write`), since tokens are short-lived and the build runs before signing.
 
 ```bash
-cosign verify-blob --bundle mylib-1.0.0.jar.sigstore.json --new-bundle-format \
+cosign verify-blob --bundle mylib-1.0.0.jar.sigstore.json \
   --certificate-identity-regexp '^https://github.com/<owner>/<repo>/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   mylib-1.0.0.jar

@@ -13,6 +13,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
 )
 
 func testProjectData(t *testing.T, refName string, templates []string, commitLimit int) *actionsdk.ProjectExecutionContextV1Response {
@@ -164,6 +165,7 @@ func TestResolvePreviousRelease(t *testing.T) {
 func TestChangelogGenerateWithPreviousRelease(t *testing.T) {
 	sdk := common.TestSetup(t)
 	sdk.On("ProjectExecutionContextV1").Return(testProjectData(t, "", nil, 0), nil)
+	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.ReleaseAttestationQuery}).Return([]*actionsdk.Artifact{}, nil).Maybe()
 	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.MalwareScanReportQuery}).Return([]*actionsdk.Artifact{}, nil).Maybe()
 	sdk.On("VCSReleasesV1", actionsdk.VCSReleasesRequest{}).Return([]actionsdk.VCSRelease{
 		{
@@ -205,6 +207,7 @@ func TestChangelogGenerateWithPreviousRelease(t *testing.T) {
 func TestChangelogGenerateBranchRun(t *testing.T) {
 	sdk := common.TestSetup(t)
 	sdk.On("ProjectExecutionContextV1").Return(testProjectData(t, "main", []string{"discord.changelog"}, 0), nil)
+	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.ReleaseAttestationQuery}).Return([]*actionsdk.Artifact{}, nil).Maybe()
 	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.MalwareScanReportQuery}).Return([]*actionsdk.Artifact{}, nil).Maybe()
 	sdk.On("VCSReleasesV1", actionsdk.VCSReleasesRequest{}).Return([]actionsdk.VCSRelease{
 		{
@@ -239,6 +242,7 @@ func TestChangelogGenerateBranchRun(t *testing.T) {
 func TestChangelogGenerateFirstRelease(t *testing.T) {
 	sdk := common.TestSetup(t)
 	sdk.On("ProjectExecutionContextV1").Return(testProjectData(t, "", nil, 0), nil)
+	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.ReleaseAttestationQuery}).Return([]*actionsdk.Artifact{}, nil).Maybe()
 	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.MalwareScanReportQuery}).Return([]*actionsdk.Artifact{}, nil).Maybe()
 	sdk.On("VCSReleasesV1", actionsdk.VCSReleasesRequest{}).Return([]actionsdk.VCSRelease{}, nil)
 	sdk.On("VCSCommitsV1", actionsdk.VCSCommitsRequest{
@@ -262,6 +266,7 @@ func TestChangelogGenerateFirstRelease(t *testing.T) {
 func TestChangelogGenerateMissingPreviousTag(t *testing.T) {
 	sdk := common.TestSetup(t)
 	sdk.On("ProjectExecutionContextV1").Return(testProjectData(t, "", nil, 0), nil)
+	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.ReleaseAttestationQuery}).Return([]*actionsdk.Artifact{}, nil).Maybe()
 	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.MalwareScanReportQuery}).Return([]*actionsdk.Artifact{}, nil).Maybe()
 	sdk.On("VCSReleasesV1", actionsdk.VCSReleasesRequest{}).Return([]actionsdk.VCSRelease{
 		{
@@ -294,6 +299,7 @@ func TestChangelogGenerateCommitLimit(t *testing.T) {
 	})).Return(nil)
 
 	sdk.On("ProjectExecutionContextV1").Return(testProjectData(t, "", nil, 250), nil)
+	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.ReleaseAttestationQuery}).Return([]*actionsdk.Artifact{}, nil).Maybe()
 	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.MalwareScanReportQuery}).Return([]*actionsdk.Artifact{}, nil).Maybe()
 	sdk.On("VCSReleasesV1", actionsdk.VCSReleasesRequest{}).Return([]actionsdk.VCSRelease{
 		{
@@ -326,6 +332,7 @@ func TestChangelogGenerateCommitLimit(t *testing.T) {
 func TestChangelogGenerateDefaultCommitLimit(t *testing.T) {
 	sdk := common.TestSetup(t)
 	sdk.On("ProjectExecutionContextV1").Return(testProjectData(t, "", nil, 0), nil)
+	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.ReleaseAttestationQuery}).Return([]*actionsdk.Artifact{}, nil).Maybe()
 	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.MalwareScanReportQuery}).Return([]*actionsdk.Artifact{}, nil).Maybe()
 	sdk.On("VCSReleasesV1", actionsdk.VCSReleasesRequest{}).Return([]actionsdk.VCSRelease{
 		{
@@ -361,6 +368,7 @@ func TestChangelogGenerateMalwareScans(t *testing.T) {
 	}).Return([]*actionsdk.VCSCommit{
 		testCommit(),
 	}, nil)
+	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.ReleaseAttestationQuery}).Return([]*actionsdk.Artifact{}, nil).Maybe()
 	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.MalwareScanReportQuery}).Return([]*actionsdk.Artifact{
 		{ArtifactID: "root|report|virustotal.malware-scan.json", Module: "root", Name: "virustotal.malware-scan.json", Type: "report", Format: "malware-scan"},
 		{ArtifactID: "root|report|clamav.malware-scan.json", Module: "root", Name: "clamav.malware-scan.json", Type: "report", Format: "malware-scan"},
@@ -391,4 +399,38 @@ func TestChangelogGenerateMalwareScans(t *testing.T) {
 
 	action := Action{Sdk: sdk}
 	assert.NoError(t, action.Execute())
+}
+
+func TestChangelogGenerateVerification(t *testing.T) {
+	data := testProjectData(t, "", []string{"github.changelog", "gitlab.changelog"}, 0)
+	data.Env["NCI_REPOSITORY_PROJECT_URL"] = "https://github.com/cidverse/cid"
+
+	sdk := common.TestSetup(t)
+	sdk.On("ProjectExecutionContextV1").Return(data, nil)
+	sdk.On("VCSReleasesV1", actionsdk.VCSReleasesRequest{}).Return([]actionsdk.VCSRelease{}, nil)
+	sdk.On("VCSCommitsV1", mock.Anything).Return([]*actionsdk.VCSCommit{testCommit()}, nil)
+	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.MalwareScanReportQuery}).Return([]*actionsdk.Artifact{}, nil)
+	sdk.On("ArtifactListV1", actionsdk.ArtifactListRequest{Query: common.ReleaseAttestationQuery}).Return([]*actionsdk.Artifact{
+		{ArtifactID: "root|signature|release.intoto.sigstore.json", Module: "root", Name: common.ReleaseAttestationFileName, Type: "signature", Format: "sigstore"},
+	}, nil)
+	uploads := map[string]string{}
+	sdk.On("ArtifactUploadV1", mock.Anything).Run(func(args mock.Arguments) {
+		request := args.Get(0).(actionsdk.ArtifactUploadRequest)
+		uploads[request.File] = request.Content
+	}).Return("", "", nil)
+
+	action := Action{Sdk: sdk}
+	require.NoError(t, action.Execute())
+
+	github := uploads["github.changelog"]
+	assert.Contains(t, github, "\n\n## Verify Release Assets\n")
+	assert.Contains(t, github, "gh attestation verify <file> --repo cidverse/cid\n")
+	assert.Contains(t, github, "--bundle release.intoto.sigstore.json \\\n")
+	assert.NotContains(t, github, "--new-bundle-format")
+	assert.Contains(t, github, `--certificate-identity-regexp '^https://github\.com/cidverse/cid/'`)
+	assert.Contains(t, github, "--certificate-oidc-issuer https://token.actions.githubusercontent.com")
+
+	// the gitlab template only suggests cosign
+	assert.Contains(t, uploads["gitlab.changelog"], "cosign verify-blob-attestation")
+	assert.NotContains(t, uploads["gitlab.changelog"], "gh attestation verify")
 }

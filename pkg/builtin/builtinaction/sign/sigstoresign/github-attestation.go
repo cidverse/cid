@@ -100,33 +100,27 @@ func githubWorkflowClaims(idToken string) (provenance.GitHubWorkflowClaims, erro
 	return claims, nil
 }
 
-// publishGitHubAttestation signs the release statement converted to the GitHub workflow build type and
-// uploads it as GitHub artifact attestation when running in GitHub Actions on github.com. The API rejects other build
-// types, so the release attestation (cid build type) can't be uploaded itself. Failures only warn: attestations of
-// private / internal repositories need GitHub Enterprise Cloud, and the release attestation is a release asset either way.
-func (a Action) publishGitHubAttestation(env map[string]string, idToken string, signer statementSigner, releaseStatement []byte) {
+// publishGitHubAttestation signs the release statement converted to the GitHub workflow build type and uploads it as
+// GitHub artifact attestation when running in GitHub Actions on github.com. The API rejects other build types, so the
+// release attestation (cid build type) can't be uploaded itself. Any failure fails the action: the release notes point
+// to `gh attestation verify`, which needs the attestation (private / internal repositories need GitHub Enterprise Cloud).
+func (a Action) publishGitHubAttestation(env map[string]string, idToken string, signer statementSigner, releaseStatement []byte) error {
 	target, ok := newGitHubAttestationTarget(env)
 	if !ok {
-		return
-	}
-	warn := func(message string, err error) {
-		_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "warn", Message: message, Context: map[string]interface{}{"error": err.Error()}})
+		return nil
 	}
 
 	claims, err := githubWorkflowClaims(idToken)
 	if err != nil {
-		warn("failed to read github workflow claims, skipping github artifact attestation", err)
-		return
+		return fmt.Errorf("failed to read github workflow claims: %w", err)
 	}
 	statement, err := provenance.GenerateGitHubWorkflowStatement(releaseStatement, env["GITHUB_SERVER_URL"], claims)
 	if err != nil {
-		warn("failed to generate github workflow provenance, skipping github artifact attestation", err)
-		return
+		return fmt.Errorf("failed to generate github workflow provenance: %w", err)
 	}
 	bundle, err := signer.SignStatement(statement)
 	if err != nil {
-		warn("failed to sign github workflow provenance, skipping github artifact attestation", err)
-		return
+		return fmt.Errorf("failed to sign github workflow provenance: %w", err)
 	}
 	a.logTransparencyLogEntries(bundle)
 
@@ -139,8 +133,8 @@ func (a Action) publishGitHubAttestation(env map[string]string, idToken string, 
 
 	id, err := uploadGitHubAttestation(ctx, client, target, bundle)
 	if err != nil {
-		warn("failed to store github workflow provenance as github artifact attestation", err)
-		return
+		return fmt.Errorf("failed to store github workflow provenance as github artifact attestation: %w", err)
 	}
 	_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "stored github workflow provenance as github artifact attestation", Context: map[string]interface{}{"id": id, "url": fmt.Sprintf("%s/%s/attestations/%d", githubDotCom, target.Repository, id)}})
+	return nil
 }

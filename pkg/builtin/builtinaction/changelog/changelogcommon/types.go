@@ -22,6 +22,20 @@ type TemplateData struct {
 	Contributors map[string]ContributorData
 	// MalwareScans are the malware scan reports of the release binaries, one per scanner, empty when no scanner ran
 	MalwareScans []malwarescan.Report
+	// Verification describes how to verify the release assets, nil without release attestation
+	Verification *ReleaseVerification
+}
+
+// ReleaseVerification holds the values of the release asset verification commands (gh / cosign).
+type ReleaseVerification struct {
+	// Bundle is the file name of the release attestation
+	Bundle string
+	// Repository is the project path (`owner/repo`)
+	Repository string
+	// GitHub is set on github.com, where the attestation is also stored as GitHub artifact attestation
+	GitHub                    bool
+	CertificateIdentityRegexp string
+	CertificateOIDCIssuer     string
 }
 
 type ContributorData struct {

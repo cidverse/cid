@@ -56,7 +56,7 @@ Signs every binary, provenance, CID SBOM and `SHA256SUMS` with OpenPGP and store
 Creates one SLSA provenance statement covering every release binary, CID SBOM and Maven Central Portal bundle (the zip
 and every file in it, named by its repository path), signs it keyless with Sigstore using the job's OIDC identity, and
 stores the bundle as `release.intoto.sigstore.json`. On github.com a second statement of the GitHub workflow build type
-is signed for the same files and stored as GitHub artifact attestation (a failed upload only warns). Signing records the repository and workflow in the public Rekor
+is signed for the same files and stored as GitHub artifact attestation (a failed upload fails the action). Signing records the repository and workflow in the public Rekor
 transparency log; set `CID_SIGSTORE_SIGN=false` to opt out.
 
 Details: [Provenance](../supply-chain/provenance.md#release-attestation).
@@ -66,7 +66,7 @@ Details: [Provenance](../supply-chain/provenance.md#release-attestation).
 | | |
 | --- | --- |
 | Runs when | release |
-| Input | `report` / `malware-scan` (optional) |
+| Input | `report` / `malware-scan`, `signature` / `sigstore` (optional) |
 | Output | `changelog` |
 
 Generates release notes from the commits since the previous release. The default pattern parses
@@ -74,7 +74,10 @@ Generates release notes from the commits since the previous release. The default
 renders the templates `github.changelog`, `gitlab.changelog` and `discord.changelog`. When a
 malware scanner such as [`virustotal-scan`](./scanning.md#virustotal-scan) ran, the templates get its
 [reports](./scanning.md#malware-scan-reports) as `.MalwareScans` (per scanner `Scanner`, `ScannedAt`, `HasLinks` and
-`Results`) and the default templates add a "Malware Scans" section.
+`Results`) and the default templates add a "Malware Scans" section. When [`sigstore-sign`](#sigstore-sign) signed the
+release attestation (github.com / gitlab.com), the templates get `.Verification` (`Bundle`, `Repository`, `GitHub`,
+`CertificateIdentityRegexp`, `CertificateOIDCIssuer`) and the default templates add a "Verify Release Assets" section:
+`gh attestation verify` and `cosign verify-blob-attestation` on GitHub, `cosign verify-blob-attestation` on GitLab.
 Projects can override the templates in `.cid/templates`.
 
 Workflow action `config` keys: `templates`, `commit_pattern`, `title_maps`, `note_keywords`, `issue_prefix`,

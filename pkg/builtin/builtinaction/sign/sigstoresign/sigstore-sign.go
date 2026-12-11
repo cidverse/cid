@@ -249,8 +249,7 @@ func (a Action) Execute() (err error) {
 
 	_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "signed release provenance", Context: map[string]interface{}{"bundle": common.ReleaseAttestationFileName}})
 
-	a.publishGitHubAttestation(d.Env, idToken, signer, statement)
-	return nil
+	return a.publishGitHubAttestation(d.Env, idToken, signer, statement)
 }
 
 // artifactSHA256 returns the recorded digest of the artifact, or downloads and hashes it when none was recorded.

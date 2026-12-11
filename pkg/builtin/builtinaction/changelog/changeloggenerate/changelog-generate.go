@@ -2,6 +2,7 @@ package changeloggenerate
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/changelog/changelogcommon"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/common"
@@ -44,6 +45,11 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 				{
 					Type:   malwarescan.ArtifactType,
 					Format: malwarescan.ArtifactFormat,
+				},
+				// release attestation (sigstore-sign), adds the verification section
+				{
+					Type:   "signature",
+					Format: "sigstore",
 				},
 			},
 		},
@@ -193,6 +199,7 @@ func (a Action) Execute() (err error) {
 	templateData.ReleaseDate = time.Now()
 	templateData.Version = d.Env["NCI_COMMIT_REF_NAME"]
 	templateData.MalwareScans = common.MalwareScanReports(a.Sdk)
+	templateData.Verification = a.releaseVerification(templateData.ProjectURL)
 
 	// render all templates
 	for _, templateFile := range cfg.Templates {
@@ -221,6 +228,19 @@ func (a Action) Execute() (err error) {
 	}
 
 	return nil
+}
+
+// releaseVerification returns the verification section data when the release attestation was signed.
+func (a Action) releaseVerification(projectURL string) *changelogcommon.ReleaseVerification {
+	artifacts, err := a.Sdk.ArtifactListV1(actionsdk.ArtifactListRequest{Query: common.ReleaseAttestationQuery})
+	if err != nil {
+		_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "warn", Message: "failed to list release attestations", Context: map[string]interface{}{"error": err.Error()}})
+		return nil
+	}
+	if !slices.ContainsFunc(artifacts, common.IsReleaseAttestation) {
+		return nil
+	}
+	return changelogcommon.NewReleaseVerification(projectURL, common.ReleaseAttestationFileName)
 }
 
 func resolvePreviousRelease(releases []actionsdk.VCSRelease, currentRef string) (actionsdk.VCSRelease, bool) {

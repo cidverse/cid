@@ -33,3 +33,29 @@ Result at release time ({{ .ScannedAt.Format "2006-01-02" }}).
 {{ end -}}
 {{ end -}}
 {{ end -}}
+{{- if .Verification }}
+
+## Verify Release Assets
+
+The release binaries, SBOMs and Maven bundles are covered by a signed [SLSA provenance](https://slsa.dev/spec/v1.1/provenance), recorded in the public Sigstore transparency log.
+
+{{- if .Verification.GitHub }}
+
+With the [GitHub CLI](https://cli.github.com/):
+
+```bash
+gh attestation verify <file> --repo {{ .Verification.Repository }}
+```
+{{- end }}
+
+With [cosign](https://docs.sigstore.dev/cosign/) 3.0.6+ and `{{ .Verification.Bundle }}` from this release:
+
+```bash
+cosign verify-blob-attestation \
+  --bundle {{ .Verification.Bundle }} \
+  --type slsaprovenance1 \
+  --certificate-identity-regexp '{{ .Verification.CertificateIdentityRegexp }}' \
+  --certificate-oidc-issuer {{ .Verification.CertificateOIDCIssuer }} \
+  <file>
+```
+{{ end -}}

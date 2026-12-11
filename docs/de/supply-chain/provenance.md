@@ -46,11 +46,12 @@ aufgelösten Abhängigkeiten, Laufdetails und Annotationen sind unter [CID-Build
 - Das Statement wird schlüssellos als DSSE-Envelope (Payload-Typ `application/vnd.in-toto+json`) mit der
   OIDC-Identität des Jobs signiert, in Rekor festgehalten und mit Zeitstempel versehen.
 
-Jede Release-Datei lässt sich mit diesem einen Bundle verifizieren (cosign 2.4+ / 3):
+Jede Release-Datei lässt sich mit diesem einen Bundle verifizieren (cosign 3.0.6+: ältere Versionen prüfen den
+Predicate-Typ dieser Bundles nicht, und `--new-bundle-format` ist seit 3.0 Standard):
 
 ```bash
 cosign verify-blob-attestation \
-  --bundle release.intoto.sigstore.json --new-bundle-format \
+  --bundle release.intoto.sigstore.json \
   --type slsaprovenance1 \
   --certificate-identity-regexp '^https://github.com/<owner>/<repo>/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
@@ -77,8 +78,10 @@ da der Build-Typ alle externen Parameter definiert. `release.intoto.sigstore.jso
 Release-Attestation. Sie erscheint
 unter den *Attestations* des Repositorys, und `gh attestation verify <file> --repo <owner>/<repo>` findet sie über den
 Digest der Datei ohne `--bundle`. Der Job bekommt `attestations: write` über die Ressource `attestations` der Action.
-Ein fehlgeschlagener Upload protokolliert nur eine Warnung: Attestations privater / interner Repositorys brauchen
-GitHub Enterprise Cloud, und GitHub Enterprise Server hat keine (der Upload wird dort übersprungen). Das Bundle wird in
+Ein fehlgeschlagener Upload lässt `sigstore-sign` und damit das Release fehlschlagen, da die Release Notes auf
+`gh attestation verify` verweisen. Attestations privater / interner Repositorys brauchen GitHub Enterprise Cloud, solche
+Projekte brauchen es also oder müssen die Sigstore-Signierung abschalten (`CID_SIGSTORE_SIGN=false`). GitHub Enterprise
+Server hat keine Artifact Attestations, der Upload wird dort übersprungen. Das Bundle wird in
 jedem Fall mit der öffentlichen Sigstore-Instanz (Public Good) signiert, nie mit der privaten von GitHub.
 
 ## Java-Bibliotheken (Maven / Gradle) {#java-libraries-maven--gradle}
@@ -104,7 +107,7 @@ OIDC-Identität: GitLab-Jobs bekommen `id_tokens: SIGSTORE_ID_TOKEN` (`aud: sigs
 (`ACTIONS_ID_TOKEN_REQUEST_*`, `id-token: write`), da Tokens kurzlebig sind und der Build vor dem Signieren läuft.
 
 ```bash
-cosign verify-blob --bundle mylib-1.0.0.jar.sigstore.json --new-bundle-format \
+cosign verify-blob --bundle mylib-1.0.0.jar.sigstore.json \
   --certificate-identity-regexp '^https://github.com/<owner>/<repo>/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   mylib-1.0.0.jar

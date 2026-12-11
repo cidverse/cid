@@ -1,7 +1,7 @@
 // Package sigstore signs artifacts keyless with Sigstore: an ephemeral key is certified by Fulcio for the CI job's
 // OIDC identity and the signature is recorded in the Rekor transparency log. The result is a Sigstore bundle
 // (`.sigstore.json`). In-toto statements are signed as DSSE envelope, the bundle verifies every subject by digest with
-// e.g. `cosign verify-blob-attestation --bundle <bundle> --new-bundle-format ...` or `gh attestation verify`.
+// e.g. `cosign verify-blob-attestation --bundle <bundle> ...` or `gh attestation verify`.
 package sigstore
 
 import (
@@ -148,7 +148,7 @@ func (s *Signer) SignStatement(statement []byte) ([]byte, error) {
 }
 
 // SignBlob signs content as message signature and returns the Sigstore bundle as JSON, the `<file>.sigstore.json`
-// format of sigstore-java / `cosign sign-blob --new-bundle-format`, verified with e.g.
+// format of sigstore-java / `cosign sign-blob --bundle`, verified with e.g.
 // `cosign verify-blob --bundle <file>.sigstore.json <file>`. Every SignBlob call of a Signer shares one ephemeral key
 // and Fulcio certificate (requested again after blobCertificateReuse), each signature gets its own transparency log entry.
 func (s *Signer) SignBlob(content []byte) ([]byte, error) {
