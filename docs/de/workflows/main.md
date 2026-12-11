@@ -25,7 +25,7 @@ Der Generator rendert einen CI-Workflow pro Typ. Der Typ steht Regeln als `CID_W
 | `test` | – | `go-test`, `gradle-test`, `maven-test`, `dotnet-test`, `poetry-test`, `uv-test`, `npm-test`, `cargo-test` |
 | `lint` | Typ ist nicht `release` | `golangci-lint`, `npm-lint`, `helm-lint`, `helmfile-lint`, `ansible-lint` |
 | `package` | – | `syft-sbom` (release), `sbom-merge` (release) |
-| `scan` | – | `betterleaks-scan`, `semgrep-scan`, `trivyfs-scan`, `sonarqube-scan` |
+| `scan` | – | `betterleaks-scan`, `semgrep-scan`, `sonarqube-scan` |
 | `publish` | Typ ist `main` oder `release` | `gradle-publish`, `maven-publish`, `helm-publish-nexus`, `helm-publish-registry`, `checksum-artifacts` (release, binaries), `sign-artifacts` (release, signable), `sigstore-sign` (release, signable), `changelog-generate` (release), `github-release-publish` (release), `gitlab-release-publish` (release), `github-pages-publish` (release), `gitlab-pages-publish` (release) |
 | `deploy` | Typ ist `release` | `ansible-deploy`, `helm-deploy`, `helmfile-deploy` |
 

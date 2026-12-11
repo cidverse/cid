@@ -44,7 +44,7 @@ import (
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/sign/sigstoresign"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/sonarqube/sonarqubescan"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/syft/syftsbom"
-	"github.com/cidverse/cid/pkg/builtin/builtinaction/trivy/trivyfsscan"
+	// "github.com/cidverse/cid/pkg/builtin/builtinaction/trivy/trivyfsscan"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/uv/uvbuild"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/uv/uvtest"
 	"github.com/cidverse/cid/pkg/constants"
@@ -226,9 +226,9 @@ func GetWorkflows() []catalog.Workflow {
 					{
 						ID: semgrepscan.URI,
 					},
-					{
-						ID: trivyfsscan.URI,
-					},
+					// {
+					// 	ID: trivyfsscan.URI,
+					// },
 					// sonarqube
 					{
 						ID: sonarqubescan.URI,

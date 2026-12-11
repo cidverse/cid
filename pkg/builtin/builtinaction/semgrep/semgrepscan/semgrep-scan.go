@@ -28,7 +28,7 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 		Rules: []actionsdk.ActionRule{
 			{
 				Type:       "cel",
-				Expression: `NCI_COMMIT_REF_TYPE == "branch" && size(PROJECT_BUILD_SYSTEMS) > 0`,
+				Expression: `NCI_COMMIT_REF_TYPE == "branch" && PROJECT_MODULE_ROLES.exists(r, r != "site")`, // skip site-only projects
 			},
 		},
 		Access: actionsdk.ActionAccess{

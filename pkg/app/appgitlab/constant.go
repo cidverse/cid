@@ -46,8 +46,8 @@ var gitlabWorkflowDependencyList = []dependency.Dependency{
 	{
 		Id:         "podman/stable",
 		Type:       "docker",
-		Version:    "v5.8.1-immutable",
-		Hash:       "42d8b3d789333f07e631305325a02b4ab33c3f107413e04b612973a72f1d7deb",
+		Version:    "v6.2.1-immutable",
+		Hash:       "1e0371fee6f525d3cc961036a1b5bfe664a2932218aebc461f8264004f7a6896",
 		Repository: "quay.io",
 	},
 	{
@@ -56,20 +56,6 @@ var gitlabWorkflowDependencyList = []dependency.Dependency{
 		Version:    "29.3.0-dind",
 		Hash:       "1ba18449911d01f477a3fc104123c85d677addc60701b14b3fcb5381f9c4a537",
 		Repository: "docker.io",
-	},
-	{
-		Id:      "cidverse/container-images/ci-gitlab",
-		Type:    "docker",
-		Version: "0.1.0",
-		//Hash:    "",
-		Repository: "registry.gitlab.com",
-	},
-	{
-		Id:      "cidverse/container-images/ci-gitlab-docker",
-		Type:    "docker",
-		Version: "0.1.0",
-		//Hash:    "",
-		Repository: "registry.gitlab.com",
 	},
 }
 

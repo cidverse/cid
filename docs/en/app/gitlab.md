@@ -5,8 +5,8 @@ CID renders all workflow types into one `.gitlab-ci.yml`. Instead of committing 
 
 ## Pipeline structure
 
-- **Default image**: `podman` (`quay.io/podman/stable`); with container runtime `docker` a docker-in-docker image and
-  `docker` service are used.
+- **Image**: `quay.io/podman/stable` (versioned tag + digest) for every runtime; with container runtime `docker` a
+  docker-in-docker `docker` service is added.
 - **before_script**: `.cid/scripts/install.sh` installs the pinned, verified CID release (inlined in self-contained
   server renders).
 - **Variables**: `GIT_STRATEGY: clone`, `GIT_DEPTH: 10`, `CID_EGRESS_FILTER` (egress filter mode, `block` unless turned off), and

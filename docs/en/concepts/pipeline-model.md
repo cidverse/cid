@@ -21,6 +21,7 @@ Each module has:
 | Name / slug | `cid` | `MODULE_NAME`, `MODULE_SLUG` |
 | Build system | `gomod`, `gradle`, `maven`, `npm`, `cargo`, `dotnet`, `pyproject-poetry`, `pyproject-uv`, `helm`, `ansible`, `rspress` | `MODULE_BUILD_SYSTEM` |
 | Build system syntax | `groovy`, `kotlin` (gradle) | `MODULE_BUILD_SYSTEM_SYNTAX` |
+| Role | `site` (static site / docs), `library`, `application`, `test`, `unknown` if not classified | `MODULE_ROLE` |
 | Config / specification type | `renovate`, `github-workflow`, `openapi`, ... | `MODULE_CONFIG_TYPE`, `MODULE_SPECIFICATION_TYPE` |
 | Deployment type / spec | `helm`, `helmfile` | `MODULE_DEPLOYMENT_TYPE`, `MODULE_DEPLOYMENT_SPEC` |
 | Files | relative paths in the module | `MODULE_FILES` |

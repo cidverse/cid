@@ -5,6 +5,9 @@ import (
 
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/common"
 	"github.com/cidverse/cid/pkg/core/actionsdk"
+	"github.com/cidverse/cid/pkg/core/catalog"
+	"github.com/cidverse/cid/pkg/core/rules"
+	"github.com/cidverse/repoanalyzer/analyzerapi"
 
 	"testing"
 
@@ -79,4 +82,23 @@ func TestSemgrepScanAppToken(t *testing.T) {
 	action := Action{Sdk: sdk}
 	err := action.Execute()
 	assert.NoError(t, err)
+}
+
+func TestMetadataSkipsSiteOnlyProjects(t *testing.T) {
+	rule := catalog.WorkflowRule{
+		Type:       catalog.WorkflowExpressionCEL,
+		Expression: Action{}.Metadata().Rules[0].Expression,
+	}
+	matches := func(modules ...*analyzerapi.ProjectModule) bool {
+		return rules.EvaluateRule(rule, rules.GetProjectRuleContext(map[string]string{"NCI_COMMIT_REF_TYPE": "branch"}, modules))
+	}
+
+	assert.False(t, matches())
+	assert.False(t, matches(&analyzerapi.ProjectModule{BuildSystem: "rspress", Role: analyzerapi.ModuleRoleSite}))
+	assert.False(t, matches(&analyzerapi.ProjectModule{ConfigType: "renovate"}))
+	assert.True(t, matches(&analyzerapi.ProjectModule{BuildSystem: "gomod"}))
+	assert.True(t, matches(
+		&analyzerapi.ProjectModule{BuildSystem: "rspress", Role: analyzerapi.ModuleRoleSite},
+		&analyzerapi.ProjectModule{BuildSystem: "gomod", Role: analyzerapi.ModuleRoleApplication},
+	))
 }

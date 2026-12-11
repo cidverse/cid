@@ -7,8 +7,8 @@ Scanning hochgeladen oder in GitLab-Code-Quality-Reports umgewandelt, siehe
 | Action | Im `main`-Workflow | Läuft, wenn |
 | --- | --- | --- |
 | [`betterleaks-scan`](#betterleaks-scan) | ja | Branch-Build, Projekt hat Module |
-| [`semgrep-scan`](#semgrep-scan) | ja | Branch-Build, Projekt hat Module |
-| [`trivyfs-scan`](#trivyfs-scan) | ja | Branch-Build, Projekt hat Module |
+| [`semgrep-scan`](#semgrep-scan) | ja | Branch-Build, Projekt hat ein Modul, das keine statische Seite ist |
+| [`trivyfs-scan`](#trivyfs-scan) | nein (deaktiviert) | Branch-Build, Projekt hat Module |
 | [`sonarqube-scan`](#sonarqube-scan) | ja | Branch-Build, `SONAR_TOKEN` gesetzt |
 | [`gitleaks-scan`](#gitleaks-scan) | nein (ersetzt durch betterleaks) | Branch-Build, Projekt hat Module |
 | [`zizmor-scan`](#zizmor-scan) | nein | GitHub-Repository mit Workflow-Dateien |

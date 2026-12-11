@@ -17,6 +17,7 @@ const (
 	ModuleType              = "MODULE_TYPE"
 	ModuleBuildSystem       = "MODULE_BUILD_SYSTEM"
 	ModuleBuildSystemSyntax = "MODULE_BUILD_SYSTEM_SYNTAX"
+	ModuleRole              = "MODULE_ROLE"
 	ModuleConfigType        = "MODULE_CONFIG_TYPE"
 	ModuleSpecificationType = "MODULE_SPECIFICATION_TYPE"
 	ModuleDeploymentSpec    = "MODULE_DEPLOYMENT_SPEC"
@@ -30,6 +31,7 @@ var ReservedVariables = []string{
 	ModuleType,
 	ModuleBuildSystem,
 	ModuleBuildSystemSyntax,
+	ModuleRole,
 	ModuleConfigType,
 	ModuleSpecificationType,
 	ModuleDeploymentSpec,
@@ -97,6 +99,7 @@ func GetRuleContext(env map[string]string) map[string]interface{} {
 
 func GetProjectRuleContext(env map[string]string, modules []*analyzerapi.ProjectModule) map[string]interface{} {
 	var buildSystems []string
+	var roles []string
 	var specificationTypes []string
 	var configTypes []string
 	var deploymentTypes []string
@@ -104,6 +107,9 @@ func GetProjectRuleContext(env map[string]string, modules []*analyzerapi.Project
 	for _, module := range modules {
 		if string(module.BuildSystem) != "" && !slices.Contains(buildSystems, string(module.BuildSystem)) {
 			buildSystems = append(buildSystems, string(module.BuildSystem))
+		}
+		if role := moduleRole(module); module.BuildSystem != "" && !slices.Contains(roles, role) {
+			roles = append(roles, role)
 		}
 		if string(module.SpecificationType) != "" && !slices.Contains(specificationTypes, string(module.SpecificationType)) {
 			specificationTypes = append(specificationTypes, string(module.SpecificationType))
@@ -124,6 +130,7 @@ func GetProjectRuleContext(env map[string]string, modules []*analyzerapi.Project
 
 	rc := GetRuleContext(env)
 	rc["PROJECT_BUILD_SYSTEMS"] = buildSystems
+	rc["PROJECT_MODULE_ROLES"] = roles
 	rc["PROJECT_SPECIFICATION_TYPES"] = specificationTypes
 	rc["PROJECT_CONFIG_TYPES"] = configTypes
 	rc["PROJECT_DEPLOYMENT_TYPES"] = deploymentTypes
@@ -139,6 +146,7 @@ func GetModuleRuleContext(env map[string]string, module *analyzerapi.ProjectModu
 	ctx[ModuleType] = string(module.Type)
 	ctx[ModuleBuildSystem] = string(module.BuildSystem)
 	ctx[ModuleBuildSystemSyntax] = string(module.BuildSystemSyntax)
+	ctx[ModuleRole] = moduleRole(module)
 	ctx[ModuleConfigType] = string(module.ConfigType)
 	ctx[ModuleSpecificationType] = string(module.SpecificationType)
 	ctx[ModuleDeploymentSpec] = string(module.DeploymentSpec)
@@ -161,4 +169,12 @@ func evalRuleCEL(rule catalog.WorkflowRule, context map[string]interface{}) bool
 	}
 
 	return match
+}
+
+// moduleRole returns the module's role, "unknown" if the analyzer could not classify it
+func moduleRole(module *analyzerapi.ProjectModule) string {
+	if module.Role == "" {
+		return "unknown"
+	}
+	return string(module.Role)
 }

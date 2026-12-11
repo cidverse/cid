@@ -55,11 +55,14 @@ func (wd Dependency) AsPackageUrlNoVersion() string {
 // AsDependencyReference returns a string representation of the dependency suitable for use with their respective package managers or tooling.
 func (wd Dependency) AsDependencyReference() string {
 	if wd.Type == "docker" {
-		if wd.Hash != "" {
-			return fmt.Sprintf("%s/%s@sha256:%s", wd.Repository, wd.Id, wd.Hash)
-		} else {
-			return fmt.Sprintf("%s/%s:%s", wd.Repository, wd.Id, wd.Version)
+		ref := fmt.Sprintf("%s/%s", wd.Repository, wd.Id)
+		if wd.Version != "" {
+			ref += ":" + wd.Version
 		}
+		if wd.Hash != "" {
+			ref += "@sha256:" + wd.Hash
+		}
+		return ref
 	}
 
 	return fmt.Sprintf("%s:%s", wd.Id, wd.Version)

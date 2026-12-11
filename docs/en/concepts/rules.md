@@ -30,6 +30,7 @@ rules:
 | Variable | Description |
 | --- | --- |
 | `PROJECT_BUILD_SYSTEMS` | build systems of all modules |
+| `PROJECT_MODULE_ROLES` | roles of all modules with a build system (`site`, `library`, `application`, `test`, `unknown`) |
 | `PROJECT_SPECIFICATION_TYPES` | specification types of all modules |
 | `PROJECT_CONFIG_TYPES` | config types of all modules (e.g. `renovate`, `github-workflow`) |
 | `PROJECT_DEPLOYMENT_TYPES` | deployment types of all modules |
@@ -37,7 +38,7 @@ rules:
 
 ### Module scope
 
-`MODULE_NAME`, `MODULE_SLUG`, `MODULE_TYPE`, `MODULE_BUILD_SYSTEM`, `MODULE_BUILD_SYSTEM_SYNTAX`, `MODULE_CONFIG_TYPE`,
+`MODULE_NAME`, `MODULE_SLUG`, `MODULE_TYPE`, `MODULE_BUILD_SYSTEM`, `MODULE_BUILD_SYSTEM_SYNTAX`, `MODULE_ROLE`, `MODULE_CONFIG_TYPE`,
 `MODULE_SPECIFICATION_TYPE`, `MODULE_DEPLOYMENT_SPEC`, `MODULE_DEPLOYMENT_TYPE`, `MODULE_FILES`.
 
 These names are reserved: CI/CD variables with the same name are ignored when building the rule context.

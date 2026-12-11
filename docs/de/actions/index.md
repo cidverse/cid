@@ -66,7 +66,7 @@ Alle eingebauten Actions. `cid action list` gibt den Katalog der installierten C
 | `renovate-lint` | sast | project | – | Renovate-Konfiguration vorhanden |
 | `rspress-build` | build | module | build | `rspress` |
 | `sbom-merge` | sbom | module | package | Release, SBOM-Build-Systeme |
-| `semgrep-scan` | sast | project | scan | Branch-Build eines Projekts mit Modulen |
+| `semgrep-scan` | sast | project | scan | Branch-Build eines Projekts mit einem Modul, das keine statische Seite ist |
 | `sign-artifacts` | publish | project | publish | Release, `GPG_PRIVATE_KEY` gesetzt |
 | `sigstore-sign` | publish | project | publish | Release auf github.com / gitlab.com, kein `GPG_PRIVATE_KEY`, `CID_SIGSTORE_SIGN != "false"` |
 | `sonarqube-scan` | sast | project | scan | Branch-Build, `SONAR_TOKEN` gesetzt |

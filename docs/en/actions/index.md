@@ -66,7 +66,7 @@ All builtin actions. `cid action list` prints the catalog of the installed CID v
 | `renovate-lint` | sast | project | – | renovate config present |
 | `rspress-build` | build | module | build | `rspress` |
 | `sbom-merge` | sbom | module | package | release, SBOM build systems |
-| `semgrep-scan` | sast | project | scan | branch build of a project with modules |
+| `semgrep-scan` | sast | project | scan | branch build of a project with a module that is not a static site |
 | `sign-artifacts` | publish | project | publish | release, `GPG_PRIVATE_KEY` set |
 | `sigstore-sign` | publish | project | publish | release on github.com / gitlab.com, no `GPG_PRIVATE_KEY`, `CID_SIGSTORE_SIGN != "false"` |
 | `sonarqube-scan` | sast | project | scan | branch build, `SONAR_TOKEN` set |
