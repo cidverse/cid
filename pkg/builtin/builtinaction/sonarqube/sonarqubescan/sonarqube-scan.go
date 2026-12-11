@@ -41,7 +41,7 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 		Rules: []actionsdk.ActionRule{
 			{
 				Type:       "cel",
-				Expression: `NCI_COMMIT_REF_TYPE == "branch" && getMapValue(ENV, "SONAR_TOKEN") != ""`,
+				Expression: `NCI_COMMIT_REF_TYPE == "branch" && getMapValue(ENV, "SONAR_TOKEN") != "" && PROJECT_MODULE_ROLES.exists(r, r != "site")`, // skip site-only projects
 			},
 		},
 		Access: actionsdk.ActionAccess{

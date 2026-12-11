@@ -69,7 +69,7 @@ All builtin actions. `cid action list` prints the catalog of the installed CID v
 | `semgrep-scan` | sast | project | scan | branch build of a project with a module that is not a static site |
 | `sign-artifacts` | publish | project | publish | release, `GPG_PRIVATE_KEY` set |
 | `sigstore-sign` | publish | project | publish | release on github.com / gitlab.com, no `GPG_PRIVATE_KEY`, `CID_SIGSTORE_SIGN != "false"` |
-| `sonarqube-scan` | sast | project | scan | branch build, `SONAR_TOKEN` set |
+| `sonarqube-scan` | sast | project | scan | branch build with `SONAR_TOKEN` set, of a project with a module that is not a static site |
 | `syft-sbom` | sbom | module | package | release, SBOM build systems, application / library modules |
 | `trivyfs-scan` | sast | project | scan | branch build of a project with modules |
 | `uv-build` | build | module | build | `pyproject-uv` |

@@ -4,6 +4,9 @@ import (
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/common"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/sonarqube/sonarqubecommon"
 	"github.com/cidverse/cid/pkg/core/actionsdk"
+	"github.com/cidverse/cid/pkg/core/catalog"
+	"github.com/cidverse/cid/pkg/core/rules"
+	"github.com/cidverse/repoanalyzer/analyzerapi"
 
 	"os"
 	"testing"
@@ -77,4 +80,24 @@ func TestSonarqubeScanGoMod(t *testing.T) {
 	err := action.Execute()
 	assert.NoError(t, err)
 	os.Clearenv()
+}
+
+func TestMetadataSkipsSiteOnlyProjects(t *testing.T) {
+	rule := catalog.WorkflowRule{
+		Type:       catalog.WorkflowExpressionCEL,
+		Expression: Action{}.Metadata().Rules[0].Expression,
+	}
+	matches := func(env map[string]string, modules ...*analyzerapi.ProjectModule) bool {
+		return rules.EvaluateRule(rule, rules.GetProjectRuleContext(env, modules))
+	}
+	env := map[string]string{"NCI_COMMIT_REF_TYPE": "branch", "SONAR_TOKEN": "token"}
+
+	assert.False(t, matches(env))
+	assert.False(t, matches(env, &analyzerapi.ProjectModule{BuildSystem: "rspress", Role: analyzerapi.ModuleRoleSite}))
+	assert.True(t, matches(env, &analyzerapi.ProjectModule{BuildSystem: "gomod", Role: analyzerapi.ModuleRoleApplication}))
+	assert.True(t, matches(env,
+		&analyzerapi.ProjectModule{BuildSystem: "rspress", Role: analyzerapi.ModuleRoleSite},
+		&analyzerapi.ProjectModule{BuildSystem: "gomod", Role: analyzerapi.ModuleRoleApplication},
+	))
+	assert.False(t, matches(map[string]string{"NCI_COMMIT_REF_TYPE": "branch"}, &analyzerapi.ProjectModule{BuildSystem: "gomod", Role: analyzerapi.ModuleRoleApplication}), "no SONAR_TOKEN")
 }

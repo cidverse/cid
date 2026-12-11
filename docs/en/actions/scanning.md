@@ -8,7 +8,7 @@ scanning or converted to GitLab code quality reports, see [Artifacts](../concept
 | [`betterleaks-scan`](#betterleaks-scan) | yes | branch build, project has modules |
 | [`semgrep-scan`](#semgrep-scan) | yes | branch build, project has a module that is not a static site |
 | [`trivyfs-scan`](#trivyfs-scan) | no (disabled) | branch build, project has modules |
-| [`sonarqube-scan`](#sonarqube-scan) | yes | branch build, `SONAR_TOKEN` set |
+| [`sonarqube-scan`](#sonarqube-scan) | yes | branch build, `SONAR_TOKEN` set, project has a module that is not a static site |
 | [`virustotal-scan`](#virustotal-scan) | yes | release workflow with binaries, `VIRUSTOTAL_API_KEY` set |
 | [`gitleaks-scan`](#gitleaks-scan) | no (replaced by betterleaks) | branch build, project has modules |
 | [`zizmor-scan`](#zizmor-scan) | no | GitHub repository with workflow files |

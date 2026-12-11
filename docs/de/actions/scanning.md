@@ -9,7 +9,7 @@ Scanning hochgeladen oder in GitLab-Code-Quality-Reports umgewandelt, siehe
 | [`betterleaks-scan`](#betterleaks-scan) | ja | Branch-Build, Projekt hat Module |
 | [`semgrep-scan`](#semgrep-scan) | ja | Branch-Build, Projekt hat ein Modul, das keine statische Seite ist |
 | [`trivyfs-scan`](#trivyfs-scan) | nein (deaktiviert) | Branch-Build, Projekt hat Module |
-| [`sonarqube-scan`](#sonarqube-scan) | ja | Branch-Build, `SONAR_TOKEN` gesetzt |
+| [`sonarqube-scan`](#sonarqube-scan) | ja | Branch-Build, `SONAR_TOKEN` gesetzt, Projekt hat ein Modul, das keine statische Seite ist |
 | [`virustotal-scan`](#virustotal-scan) | ja | Release-Workflow mit Binaries, `VIRUSTOTAL_API_KEY` gesetzt |
 | [`gitleaks-scan`](#gitleaks-scan) | nein (ersetzt durch betterleaks) | Branch-Build, Projekt hat Module |
 | [`zizmor-scan`](#zizmor-scan) | nein | GitHub-Repository mit Workflow-Dateien |
