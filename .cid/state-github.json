@@ -1,7 +1,7 @@
 {
   "workflows": {
     "Nightly": {
-      "version": "0.13.0",
+      "version": "0.14.0",
       "name": "Nightly",
       "name_slug": "nightly",
       "job_timeout": 20,
@@ -16,7 +16,8 @@
         "trigger_schedule_branches": [
           "main"
         ],
-        "environment_pattern": "nightly-.*"
+        "environment_pattern": "nightly-.*",
+        "environment": "nightly"
       },
       "network_global": [
         "keyserver.ubuntu.com:443",
@@ -24,8 +25,8 @@
         "api.github.com:443",
         "codeload.github.com:443",
         "uploads.github.com:443",
-        "objects.githubusercontent.com:443",
         "raw.githubusercontent.com:443",
+        "objects.githubusercontent.com:443",
         "release-assets.githubusercontent.com:443",
         "ghcr.io:443",
         "pkg-containers.githubusercontent.com:443"
@@ -74,6 +75,47 @@
           },
           {
             "id": "1",
+            "name": "rspress-build [docs]",
+            "slug": "rspress-build-docs",
+            "stage": "build",
+            "scope": "module",
+            "action": "builtin://actions/rspress-build",
+            "module": "rspress-docs-rspress-config-ts",
+            "module-dir": "docs",
+            "access": {
+              "env": [
+                {
+                  "name": "CID_SITE_URL"
+                }
+              ],
+              "executables": [
+                {
+                  "name": "rspress",
+                  "constraint": "\u003e= 0.0.0-0"
+                },
+                {
+                  "name": "npm",
+                  "constraint": "\u003e= 0.0.0-0"
+                }
+              ],
+              "network": [
+                "http://registry.npmjs.org:443|GET,HEAD|POST:/-/npm/v1/security/**",
+                "http://registry.yarnpkg.com:443|GET,HEAD|POST:/-/npm/v1/security/**"
+              ]
+            },
+            "inputs": {},
+            "outputs": {
+              "artifacts": [
+                {
+                  "type": "docs",
+                  "format": "tar"
+                }
+              ]
+            },
+            "order": 1
+          },
+          {
+            "id": "2",
             "name": "go-test [github.com/cidverse/cid]",
             "slug": "go-test-github-com-cidverse-cid",
             "stage": "test",
@@ -120,10 +162,10 @@
                 }
               ]
             },
-            "order": 1
+            "order": 2
           },
           {
-            "id": "2",
+            "id": "3",
             "name": "golangci-lint [github.com/cidverse/cid]",
             "slug": "golangci-lint-github-com-cidverse-cid",
             "stage": "lint",
@@ -157,10 +199,10 @@
                 }
               ]
             },
-            "order": 2
+            "order": 3
           },
           {
-            "id": "3",
+            "id": "4",
             "name": "betterleaks-scan",
             "slug": "betterleaks-scan",
             "stage": "scan",
@@ -186,10 +228,10 @@
                 }
               ]
             },
-            "order": 3
+            "order": 4
           },
           {
-            "id": "4",
+            "id": "5",
             "name": "semgrep-scan",
             "slug": "semgrep-scan",
             "stage": "scan",
@@ -227,38 +269,6 @@
                 }
               ]
             },
-            "order": 4
-          },
-          {
-            "id": "5",
-            "name": "trivyfs-scan",
-            "slug": "trivyfs-scan",
-            "stage": "scan",
-            "scope": "project",
-            "action": "builtin://actions/trivyfs-scan",
-            "access": {
-              "executables": [
-                {
-                  "name": "trivy",
-                  "constraint": "\u003e 0.69.6"
-                }
-              ],
-              "network": [
-                "http://mirror.gcr.io:443|GET,HEAD"
-              ],
-              "resources": [
-                "security-events"
-              ]
-            },
-            "inputs": {},
-            "outputs": {
-              "artifacts": [
-                {
-                  "type": "report",
-                  "format": "sarif"
-                }
-              ]
-            },
             "order": 5
           },
           {
@@ -272,29 +282,25 @@
               "betterleaks-scan",
               "go-test-github-com-cidverse-cid",
               "golangci-lint-github-com-cidverse-cid",
-              "semgrep-scan",
-              "trivyfs-scan"
+              "semgrep-scan"
             ],
             "run-after-by-name": [
               "betterleaks-scan",
               "go-test [github.com/cidverse/cid]",
               "golangci-lint [github.com/cidverse/cid]",
-              "semgrep-scan",
-              "trivyfs-scan"
+              "semgrep-scan"
             ],
             "uses-output-of": [
               "betterleaks-scan",
               "go-test-github-com-cidverse-cid",
               "golangci-lint-github-com-cidverse-cid",
-              "semgrep-scan",
-              "trivyfs-scan"
+              "semgrep-scan"
             ],
             "uses-output-of-by-name": [
               "betterleaks-scan",
               "go-test [github.com/cidverse/cid]",
               "golangci-lint [github.com/cidverse/cid]",
-              "semgrep-scan",
-              "trivyfs-scan"
+              "semgrep-scan"
             ],
             "access": {
               "env": [
@@ -376,6 +382,12 @@
           "version": "v7.0.1",
           "hash": "3d3c42e5aac5ba805825da76410c181273ba90b1"
         },
+        "pkg:github-action/actions/deploy-pages": {
+          "id": "actions/deploy-pages",
+          "type": "github-action",
+          "version": "v5.0.1",
+          "hash": "368f82528645a54fb793d4d04e342629a3f51346"
+        },
         "pkg:github-action/actions/download-artifact": {
           "id": "actions/download-artifact",
           "type": "github-action",
@@ -391,14 +403,14 @@
         "pkg:github-action/step-security/harden-runner": {
           "id": "step-security/harden-runner",
           "type": "github-action",
-          "version": "v2.23.0",
-          "hash": "aebdcf6156ab6691adf63218240e476564a1ed4c"
+          "version": "v2.24.0",
+          "hash": "a0aec960f8e7f7f2a0335a089fb53d28a4bedeab"
         },
         "pkg:github/cidverse/cid": {
           "id": "cidverse/cid",
           "type": "github",
-          "version": "0.13.0",
-          "hash": "617e3bf2dfef293e18a757060fad5777d8c841a81c2ef97eac5969ca51a340f5",
+          "version": "0.14.0",
+          "hash": "fe240f2494df45bb667e2c4883d7a885c35775a0a42834b5b81f1a8707d5509a",
           "gpg-fingerprint": "76A4948E69C62589C7B0AB84E414434DF5371FB6"
         }
       },
@@ -414,7 +426,7 @@
       ]
     },
     "Pull Request": {
-      "version": "0.13.0",
+      "version": "0.14.0",
       "name": "Pull Request",
       "name_slug": "pull-request",
       "job_timeout": 20,
@@ -435,8 +447,8 @@
         "api.github.com:443",
         "codeload.github.com:443",
         "uploads.github.com:443",
-        "objects.githubusercontent.com:443",
         "raw.githubusercontent.com:443",
+        "objects.githubusercontent.com:443",
         "release-assets.githubusercontent.com:443",
         "ghcr.io:443",
         "pkg-containers.githubusercontent.com:443"
@@ -485,6 +497,47 @@
           },
           {
             "id": "1",
+            "name": "rspress-build [docs]",
+            "slug": "rspress-build-docs",
+            "stage": "build",
+            "scope": "module",
+            "action": "builtin://actions/rspress-build",
+            "module": "rspress-docs-rspress-config-ts",
+            "module-dir": "docs",
+            "access": {
+              "env": [
+                {
+                  "name": "CID_SITE_URL"
+                }
+              ],
+              "executables": [
+                {
+                  "name": "rspress",
+                  "constraint": "\u003e= 0.0.0-0"
+                },
+                {
+                  "name": "npm",
+                  "constraint": "\u003e= 0.0.0-0"
+                }
+              ],
+              "network": [
+                "http://registry.npmjs.org:443|GET,HEAD|POST:/-/npm/v1/security/**",
+                "http://registry.yarnpkg.com:443|GET,HEAD|POST:/-/npm/v1/security/**"
+              ]
+            },
+            "inputs": {},
+            "outputs": {
+              "artifacts": [
+                {
+                  "type": "docs",
+                  "format": "tar"
+                }
+              ]
+            },
+            "order": 1
+          },
+          {
+            "id": "2",
             "name": "go-test [github.com/cidverse/cid]",
             "slug": "go-test-github-com-cidverse-cid",
             "stage": "test",
@@ -531,10 +584,10 @@
                 }
               ]
             },
-            "order": 1
+            "order": 2
           },
           {
-            "id": "2",
+            "id": "3",
             "name": "golangci-lint [github.com/cidverse/cid]",
             "slug": "golangci-lint-github-com-cidverse-cid",
             "stage": "lint",
@@ -568,10 +621,10 @@
                 }
               ]
             },
-            "order": 2
+            "order": 3
           },
           {
-            "id": "3",
+            "id": "4",
             "name": "betterleaks-scan",
             "slug": "betterleaks-scan",
             "stage": "scan",
@@ -597,10 +650,10 @@
                 }
               ]
             },
-            "order": 3
+            "order": 4
           },
           {
-            "id": "4",
+            "id": "5",
             "name": "semgrep-scan",
             "slug": "semgrep-scan",
             "stage": "scan",
@@ -638,38 +691,6 @@
                 }
               ]
             },
-            "order": 4
-          },
-          {
-            "id": "5",
-            "name": "trivyfs-scan",
-            "slug": "trivyfs-scan",
-            "stage": "scan",
-            "scope": "project",
-            "action": "builtin://actions/trivyfs-scan",
-            "access": {
-              "executables": [
-                {
-                  "name": "trivy",
-                  "constraint": "\u003e 0.69.6"
-                }
-              ],
-              "network": [
-                "http://mirror.gcr.io:443|GET,HEAD"
-              ],
-              "resources": [
-                "security-events"
-              ]
-            },
-            "inputs": {},
-            "outputs": {
-              "artifacts": [
-                {
-                  "type": "report",
-                  "format": "sarif"
-                }
-              ]
-            },
             "order": 5
           },
           {
@@ -683,29 +704,25 @@
               "betterleaks-scan",
               "go-test-github-com-cidverse-cid",
               "golangci-lint-github-com-cidverse-cid",
-              "semgrep-scan",
-              "trivyfs-scan"
+              "semgrep-scan"
             ],
             "run-after-by-name": [
               "betterleaks-scan",
               "go-test [github.com/cidverse/cid]",
               "golangci-lint [github.com/cidverse/cid]",
-              "semgrep-scan",
-              "trivyfs-scan"
+              "semgrep-scan"
             ],
             "uses-output-of": [
               "betterleaks-scan",
               "go-test-github-com-cidverse-cid",
               "golangci-lint-github-com-cidverse-cid",
-              "semgrep-scan",
-              "trivyfs-scan"
+              "semgrep-scan"
             ],
             "uses-output-of-by-name": [
               "betterleaks-scan",
               "go-test [github.com/cidverse/cid]",
               "golangci-lint [github.com/cidverse/cid]",
-              "semgrep-scan",
-              "trivyfs-scan"
+              "semgrep-scan"
             ],
             "access": {
               "env": [
@@ -787,6 +804,12 @@
           "version": "v7.0.1",
           "hash": "3d3c42e5aac5ba805825da76410c181273ba90b1"
         },
+        "pkg:github-action/actions/deploy-pages": {
+          "id": "actions/deploy-pages",
+          "type": "github-action",
+          "version": "v5.0.1",
+          "hash": "368f82528645a54fb793d4d04e342629a3f51346"
+        },
         "pkg:github-action/actions/download-artifact": {
           "id": "actions/download-artifact",
           "type": "github-action",
@@ -802,14 +825,14 @@
         "pkg:github-action/step-security/harden-runner": {
           "id": "step-security/harden-runner",
           "type": "github-action",
-          "version": "v2.23.0",
-          "hash": "aebdcf6156ab6691adf63218240e476564a1ed4c"
+          "version": "v2.24.0",
+          "hash": "a0aec960f8e7f7f2a0335a089fb53d28a4bedeab"
         },
         "pkg:github/cidverse/cid": {
           "id": "cidverse/cid",
           "type": "github",
-          "version": "0.13.0",
-          "hash": "617e3bf2dfef293e18a757060fad5777d8c841a81c2ef97eac5969ca51a340f5",
+          "version": "0.14.0",
+          "hash": "fe240f2494df45bb667e2c4883d7a885c35775a0a42834b5b81f1a8707d5509a",
           "gpg-fingerprint": "76A4948E69C62589C7B0AB84E414434DF5371FB6"
         }
       },
@@ -825,7 +848,7 @@
       ]
     },
     "Release": {
-      "version": "0.13.0",
+      "version": "0.14.0",
       "name": "Release",
       "name_slug": "release",
       "job_timeout": 20,
@@ -839,7 +862,8 @@
         "trigger_push_tags": [
           "v[0-9]+.[0-9]+.[0-9]+"
         ],
-        "environment_pattern": "release-.*"
+        "environment_pattern": "release-.*",
+        "environment": "release"
       },
       "network_global": [
         "keyserver.ubuntu.com:443",
@@ -847,8 +871,8 @@
         "api.github.com:443",
         "codeload.github.com:443",
         "uploads.github.com:443",
-        "objects.githubusercontent.com:443",
         "raw.githubusercontent.com:443",
+        "objects.githubusercontent.com:443",
         "release-assets.githubusercontent.com:443",
         "ghcr.io:443",
         "pkg-containers.githubusercontent.com:443"
@@ -898,6 +922,47 @@
           },
           {
             "id": "1",
+            "name": "rspress-build [docs]",
+            "slug": "rspress-build-docs",
+            "stage": "build",
+            "scope": "module",
+            "action": "builtin://actions/rspress-build",
+            "module": "rspress-docs-rspress-config-ts",
+            "module-dir": "docs",
+            "access": {
+              "env": [
+                {
+                  "name": "CID_SITE_URL"
+                }
+              ],
+              "executables": [
+                {
+                  "name": "rspress",
+                  "constraint": "\u003e= 0.0.0-0"
+                },
+                {
+                  "name": "npm",
+                  "constraint": "\u003e= 0.0.0-0"
+                }
+              ],
+              "network": [
+                "http://registry.npmjs.org:443|GET,HEAD|POST:/-/npm/v1/security/**",
+                "http://registry.yarnpkg.com:443|GET,HEAD|POST:/-/npm/v1/security/**"
+              ]
+            },
+            "inputs": {},
+            "outputs": {
+              "artifacts": [
+                {
+                  "type": "docs",
+                  "format": "tar"
+                }
+              ]
+            },
+            "order": 1
+          },
+          {
+            "id": "2",
             "name": "go-test [github.com/cidverse/cid]",
             "slug": "go-test-github-com-cidverse-cid",
             "stage": "test",
@@ -944,10 +1009,10 @@
                 }
               ]
             },
-            "order": 1
+            "order": 2
           },
           {
-            "id": "2",
+            "id": "3",
             "name": "syft-sbom [github.com/cidverse/cid]",
             "slug": "syft-sbom-github-com-cidverse-cid",
             "stage": "package",
@@ -959,7 +1024,7 @@
               "executables": [
                 {
                   "name": "syft",
-                  "constraint": "\u003e= 1.0.0"
+                  "constraint": "\u003e= 1.46.0"
                 }
               ],
               "network": [
@@ -971,18 +1036,14 @@
               "artifacts": [
                 {
                   "type": "sbom",
-                  "format": "cyclonedx-json"
-                },
-                {
-                  "type": "sbom",
-                  "format": "spdx-json"
+                  "format": "syft-json"
                 }
               ]
             },
-            "order": 2
+            "order": 3
           },
           {
-            "id": "3",
+            "id": "5",
             "name": "betterleaks-scan",
             "slug": "betterleaks-scan",
             "stage": "scan",
@@ -1008,10 +1069,10 @@
                 }
               ]
             },
-            "order": 3
+            "order": 4
           },
           {
-            "id": "4",
+            "id": "6",
             "name": "semgrep-scan",
             "slug": "semgrep-scan",
             "stage": "scan",
@@ -1049,42 +1110,78 @@
                 }
               ]
             },
-            "order": 4
-          },
-          {
-            "id": "5",
-            "name": "trivyfs-scan",
-            "slug": "trivyfs-scan",
-            "stage": "scan",
-            "scope": "project",
-            "action": "builtin://actions/trivyfs-scan",
-            "access": {
-              "executables": [
-                {
-                  "name": "trivy",
-                  "constraint": "\u003e 0.69.6"
-                }
-              ],
-              "network": [
-                "http://mirror.gcr.io:443|GET,HEAD"
-              ],
-              "resources": [
-                "security-events"
-              ]
-            },
-            "inputs": {},
-            "outputs": {
-              "artifacts": [
-                {
-                  "type": "report",
-                  "format": "sarif"
-                }
-              ]
-            },
             "order": 5
           },
           {
-            "id": "6",
+            "id": "4",
+            "name": "sbom-merge [github.com/cidverse/cid]",
+            "slug": "sbom-merge-github-com-cidverse-cid",
+            "stage": "package",
+            "scope": "module",
+            "action": "builtin://actions/sbom-merge",
+            "module": "gomod-go-mod",
+            "module-dir": ".",
+            "run-after": [
+              "go-build-github-com-cidverse-cid",
+              "syft-sbom-github-com-cidverse-cid"
+            ],
+            "run-after-by-name": [
+              "go-build [github.com/cidverse/cid]",
+              "syft-sbom [github.com/cidverse/cid]"
+            ],
+            "uses-output-of": [
+              "go-build-github-com-cidverse-cid",
+              "syft-sbom-github-com-cidverse-cid"
+            ],
+            "uses-output-of-by-name": [
+              "go-build [github.com/cidverse/cid]",
+              "syft-sbom [github.com/cidverse/cid]"
+            ],
+            "access": {
+              "env": [
+                {
+                  "name": "CID_SBOM_SUPPLIER"
+                }
+              ],
+              "network": [
+                "proxy.golang.org:443"
+              ]
+            },
+            "inputs": {
+              "artifacts": [
+                {
+                  "type": "sbom",
+                  "format": "cyclonedx-json"
+                },
+                {
+                  "type": "sbom",
+                  "format": "syft-json"
+                },
+                {
+                  "type": "binary"
+                },
+                {
+                  "type": "maven-bundle",
+                  "format": "zip"
+                }
+              ]
+            },
+            "outputs": {
+              "artifacts": [
+                {
+                  "type": "sbom",
+                  "format": "cyclonedx-json"
+                },
+                {
+                  "type": "sbom",
+                  "format": "spdx-json"
+                }
+              ]
+            },
+            "order": 6
+          },
+          {
+            "id": "7",
             "name": "sonarqube-scan",
             "slug": "sonarqube-scan",
             "stage": "scan",
@@ -1093,26 +1190,22 @@
             "run-after": [
               "betterleaks-scan",
               "go-test-github-com-cidverse-cid",
-              "semgrep-scan",
-              "trivyfs-scan"
+              "semgrep-scan"
             ],
             "run-after-by-name": [
               "betterleaks-scan",
               "go-test [github.com/cidverse/cid]",
-              "semgrep-scan",
-              "trivyfs-scan"
+              "semgrep-scan"
             ],
             "uses-output-of": [
               "betterleaks-scan",
               "go-test-github-com-cidverse-cid",
-              "semgrep-scan",
-              "trivyfs-scan"
+              "semgrep-scan"
             ],
             "uses-output-of-by-name": [
               "betterleaks-scan",
               "go-test [github.com/cidverse/cid]",
-              "semgrep-scan",
-              "trivyfs-scan"
+              "semgrep-scan"
             ],
             "access": {
               "env": [
@@ -1178,10 +1271,10 @@
               ]
             },
             "outputs": {},
-            "order": 6
+            "order": 7
           },
           {
-            "id": "7",
+            "id": "8",
             "name": "checksum-artifacts",
             "slug": "checksum-artifacts",
             "stage": "publish",
@@ -1191,19 +1284,21 @@
               "betterleaks-scan",
               "go-build-github-com-cidverse-cid",
               "go-test-github-com-cidverse-cid",
+              "rspress-build-docs",
+              "sbom-merge-github-com-cidverse-cid",
               "semgrep-scan",
               "sonarqube-scan",
-              "syft-sbom-github-com-cidverse-cid",
-              "trivyfs-scan"
+              "syft-sbom-github-com-cidverse-cid"
             ],
             "run-after-by-name": [
               "betterleaks-scan",
               "go-build [github.com/cidverse/cid]",
               "go-test [github.com/cidverse/cid]",
+              "rspress-build [docs]",
+              "sbom-merge [github.com/cidverse/cid]",
               "semgrep-scan",
               "sonarqube-scan",
-              "syft-sbom [github.com/cidverse/cid]",
-              "trivyfs-scan"
+              "syft-sbom [github.com/cidverse/cid]"
             ],
             "uses-output-of": [
               "go-build-github-com-cidverse-cid"
@@ -1227,10 +1322,10 @@
                 }
               ]
             },
-            "order": 7
+            "order": 8
           },
           {
-            "id": "8",
+            "id": "9",
             "name": "sign-artifacts",
             "slug": "sign-artifacts",
             "stage": "publish",
@@ -1241,30 +1336,32 @@
               "checksum-artifacts",
               "go-build-github-com-cidverse-cid",
               "go-test-github-com-cidverse-cid",
+              "rspress-build-docs",
+              "sbom-merge-github-com-cidverse-cid",
               "semgrep-scan",
               "sonarqube-scan",
-              "syft-sbom-github-com-cidverse-cid",
-              "trivyfs-scan"
+              "syft-sbom-github-com-cidverse-cid"
             ],
             "run-after-by-name": [
               "betterleaks-scan",
               "checksum-artifacts",
               "go-build [github.com/cidverse/cid]",
               "go-test [github.com/cidverse/cid]",
+              "rspress-build [docs]",
+              "sbom-merge [github.com/cidverse/cid]",
               "semgrep-scan",
               "sonarqube-scan",
-              "syft-sbom [github.com/cidverse/cid]",
-              "trivyfs-scan"
+              "syft-sbom [github.com/cidverse/cid]"
             ],
             "uses-output-of": [
               "checksum-artifacts",
               "go-build-github-com-cidverse-cid",
-              "syft-sbom-github-com-cidverse-cid"
+              "sbom-merge-github-com-cidverse-cid"
             ],
             "uses-output-of-by-name": [
               "checksum-artifacts",
               "go-build [github.com/cidverse/cid]",
-              "syft-sbom [github.com/cidverse/cid]"
+              "sbom-merge [github.com/cidverse/cid]"
             ],
             "access": {
               "env": [
@@ -1305,10 +1402,10 @@
                 }
               ]
             },
-            "order": 8
+            "order": 9
           },
           {
-            "id": "9",
+            "id": "10",
             "name": "changelog-generate",
             "slug": "changelog-generate",
             "stage": "publish",
@@ -1318,22 +1415,35 @@
               "betterleaks-scan",
               "go-build-github-com-cidverse-cid",
               "go-test-github-com-cidverse-cid",
+              "rspress-build-docs",
+              "sbom-merge-github-com-cidverse-cid",
               "semgrep-scan",
               "sonarqube-scan",
-              "syft-sbom-github-com-cidverse-cid",
-              "trivyfs-scan"
+              "syft-sbom-github-com-cidverse-cid"
             ],
             "run-after-by-name": [
               "betterleaks-scan",
               "go-build [github.com/cidverse/cid]",
               "go-test [github.com/cidverse/cid]",
+              "rspress-build [docs]",
+              "sbom-merge [github.com/cidverse/cid]",
               "semgrep-scan",
               "sonarqube-scan",
-              "syft-sbom [github.com/cidverse/cid]",
-              "trivyfs-scan"
+              "syft-sbom [github.com/cidverse/cid]"
             ],
             "access": {},
-            "inputs": {},
+            "inputs": {
+              "artifacts": [
+                {
+                  "type": "report",
+                  "format": "malware-scan"
+                },
+                {
+                  "type": "signature",
+                  "format": "sigstore"
+                }
+              ]
+            },
             "outputs": {
               "artifacts": [
                 {
@@ -1341,10 +1451,10 @@
                 }
               ]
             },
-            "order": 9
+            "order": 10
           },
           {
-            "id": "10",
+            "id": "11",
             "name": "github-release-publish",
             "slug": "github-release-publish",
             "stage": "publish",
@@ -1356,11 +1466,12 @@
               "checksum-artifacts",
               "go-build-github-com-cidverse-cid",
               "go-test-github-com-cidverse-cid",
+              "rspress-build-docs",
+              "sbom-merge-github-com-cidverse-cid",
               "semgrep-scan",
               "sign-artifacts",
               "sonarqube-scan",
-              "syft-sbom-github-com-cidverse-cid",
-              "trivyfs-scan"
+              "syft-sbom-github-com-cidverse-cid"
             ],
             "run-after-by-name": [
               "betterleaks-scan",
@@ -1368,25 +1479,26 @@
               "checksum-artifacts",
               "go-build [github.com/cidverse/cid]",
               "go-test [github.com/cidverse/cid]",
+              "rspress-build [docs]",
+              "sbom-merge [github.com/cidverse/cid]",
               "semgrep-scan",
               "sign-artifacts",
               "sonarqube-scan",
-              "syft-sbom [github.com/cidverse/cid]",
-              "trivyfs-scan"
+              "syft-sbom [github.com/cidverse/cid]"
             ],
             "uses-output-of": [
               "changelog-generate",
               "checksum-artifacts",
               "go-build-github-com-cidverse-cid",
-              "sign-artifacts",
-              "syft-sbom-github-com-cidverse-cid"
+              "sbom-merge-github-com-cidverse-cid",
+              "sign-artifacts"
             ],
             "uses-output-of-by-name": [
               "changelog-generate",
               "checksum-artifacts",
               "go-build [github.com/cidverse/cid]",
-              "sign-artifacts",
-              "syft-sbom [github.com/cidverse/cid]"
+              "sbom-merge [github.com/cidverse/cid]",
+              "sign-artifacts"
             ],
             "access": {
               "env": [
@@ -1426,11 +1538,79 @@
                 {
                   "type": "sbom",
                   "format": "spdx-json"
+                },
+                {
+                  "type": "maven-release-bundle",
+                  "format": "zip"
                 }
               ]
             },
             "outputs": {},
-            "order": 10
+            "order": 11
+          },
+          {
+            "id": "12",
+            "name": "github-pages-publish",
+            "slug": "github-pages-publish",
+            "stage": "publish",
+            "scope": "project",
+            "action": "builtin://actions/github-pages-publish",
+            "run-after": [
+              "betterleaks-scan",
+              "go-build-github-com-cidverse-cid",
+              "go-test-github-com-cidverse-cid",
+              "rspress-build-docs",
+              "sbom-merge-github-com-cidverse-cid",
+              "semgrep-scan",
+              "sonarqube-scan",
+              "syft-sbom-github-com-cidverse-cid"
+            ],
+            "run-after-by-name": [
+              "betterleaks-scan",
+              "go-build [github.com/cidverse/cid]",
+              "go-test [github.com/cidverse/cid]",
+              "rspress-build [docs]",
+              "sbom-merge [github.com/cidverse/cid]",
+              "semgrep-scan",
+              "sonarqube-scan",
+              "syft-sbom [github.com/cidverse/cid]"
+            ],
+            "uses-output-of": [
+              "rspress-build-docs"
+            ],
+            "uses-output-of-by-name": [
+              "rspress-build [docs]"
+            ],
+            "access": {
+              "env": [
+                {
+                  "name": "CID_PAGES_MODULE"
+                }
+              ],
+              "network": [
+                "*.actions.githubusercontent.com:443"
+              ],
+              "resources": [
+                "pages"
+              ]
+            },
+            "inputs": {
+              "artifacts": [
+                {
+                  "type": "docs",
+                  "format": "tar"
+                }
+              ]
+            },
+            "outputs": {
+              "artifacts": [
+                {
+                  "type": "pages",
+                  "format": "tar"
+                }
+              ]
+            },
+            "order": 12
           }
         ]
       },
@@ -1445,6 +1625,12 @@
           "type": "github-action",
           "version": "v7.0.1",
           "hash": "3d3c42e5aac5ba805825da76410c181273ba90b1"
+        },
+        "pkg:github-action/actions/deploy-pages": {
+          "id": "actions/deploy-pages",
+          "type": "github-action",
+          "version": "v5.0.1",
+          "hash": "368f82528645a54fb793d4d04e342629a3f51346"
         },
         "pkg:github-action/actions/download-artifact": {
           "id": "actions/download-artifact",
@@ -1461,14 +1647,14 @@
         "pkg:github-action/step-security/harden-runner": {
           "id": "step-security/harden-runner",
           "type": "github-action",
-          "version": "v2.23.0",
-          "hash": "aebdcf6156ab6691adf63218240e476564a1ed4c"
+          "version": "v2.24.0",
+          "hash": "a0aec960f8e7f7f2a0335a089fb53d28a4bedeab"
         },
         "pkg:github/cidverse/cid": {
           "id": "cidverse/cid",
           "type": "github",
-          "version": "0.13.0",
-          "hash": "617e3bf2dfef293e18a757060fad5777d8c841a81c2ef97eac5969ca51a340f5",
+          "version": "0.14.0",
+          "hash": "fe240f2494df45bb667e2c4883d7a885c35775a0a42834b5b81f1a8707d5509a",
           "gpg-fingerprint": "76A4948E69C62589C7B0AB84E414434DF5371FB6"
         }
       },
@@ -1484,7 +1670,7 @@
       ]
     },
     "Main": {
-      "version": "0.13.0",
+      "version": "0.14.0",
       "name": "Main",
       "name_slug": "main",
       "job_timeout": 20,
@@ -1497,7 +1683,8 @@
         "trigger_push": true,
         "trigger_push_branches": [
           "main"
-        ]
+        ],
+        "environment": "main"
       },
       "network_global": [
         "keyserver.ubuntu.com:443",
@@ -1505,8 +1692,8 @@
         "api.github.com:443",
         "codeload.github.com:443",
         "uploads.github.com:443",
-        "objects.githubusercontent.com:443",
         "raw.githubusercontent.com:443",
+        "objects.githubusercontent.com:443",
         "release-assets.githubusercontent.com:443",
         "ghcr.io:443",
         "pkg-containers.githubusercontent.com:443"
@@ -1555,6 +1742,47 @@
           },
           {
             "id": "1",
+            "name": "rspress-build [docs]",
+            "slug": "rspress-build-docs",
+            "stage": "build",
+            "scope": "module",
+            "action": "builtin://actions/rspress-build",
+            "module": "rspress-docs-rspress-config-ts",
+            "module-dir": "docs",
+            "access": {
+              "env": [
+                {
+                  "name": "CID_SITE_URL"
+                }
+              ],
+              "executables": [
+                {
+                  "name": "rspress",
+                  "constraint": "\u003e= 0.0.0-0"
+                },
+                {
+                  "name": "npm",
+                  "constraint": "\u003e= 0.0.0-0"
+                }
+              ],
+              "network": [
+                "http://registry.npmjs.org:443|GET,HEAD|POST:/-/npm/v1/security/**",
+                "http://registry.yarnpkg.com:443|GET,HEAD|POST:/-/npm/v1/security/**"
+              ]
+            },
+            "inputs": {},
+            "outputs": {
+              "artifacts": [
+                {
+                  "type": "docs",
+                  "format": "tar"
+                }
+              ]
+            },
+            "order": 1
+          },
+          {
+            "id": "2",
             "name": "go-test [github.com/cidverse/cid]",
             "slug": "go-test-github-com-cidverse-cid",
             "stage": "test",
@@ -1601,10 +1829,10 @@
                 }
               ]
             },
-            "order": 1
+            "order": 2
           },
           {
-            "id": "2",
+            "id": "3",
             "name": "golangci-lint [github.com/cidverse/cid]",
             "slug": "golangci-lint-github-com-cidverse-cid",
             "stage": "lint",
@@ -1638,10 +1866,10 @@
                 }
               ]
             },
-            "order": 2
+            "order": 3
           },
           {
-            "id": "3",
+            "id": "4",
             "name": "betterleaks-scan",
             "slug": "betterleaks-scan",
             "stage": "scan",
@@ -1667,10 +1895,10 @@
                 }
               ]
             },
-            "order": 3
+            "order": 4
           },
           {
-            "id": "4",
+            "id": "5",
             "name": "semgrep-scan",
             "slug": "semgrep-scan",
             "stage": "scan",
@@ -1708,38 +1936,6 @@
                 }
               ]
             },
-            "order": 4
-          },
-          {
-            "id": "5",
-            "name": "trivyfs-scan",
-            "slug": "trivyfs-scan",
-            "stage": "scan",
-            "scope": "project",
-            "action": "builtin://actions/trivyfs-scan",
-            "access": {
-              "executables": [
-                {
-                  "name": "trivy",
-                  "constraint": "\u003e 0.69.6"
-                }
-              ],
-              "network": [
-                "http://mirror.gcr.io:443|GET,HEAD"
-              ],
-              "resources": [
-                "security-events"
-              ]
-            },
-            "inputs": {},
-            "outputs": {
-              "artifacts": [
-                {
-                  "type": "report",
-                  "format": "sarif"
-                }
-              ]
-            },
             "order": 5
           },
           {
@@ -1753,29 +1949,25 @@
               "betterleaks-scan",
               "go-test-github-com-cidverse-cid",
               "golangci-lint-github-com-cidverse-cid",
-              "semgrep-scan",
-              "trivyfs-scan"
+              "semgrep-scan"
             ],
             "run-after-by-name": [
               "betterleaks-scan",
               "go-test [github.com/cidverse/cid]",
               "golangci-lint [github.com/cidverse/cid]",
-              "semgrep-scan",
-              "trivyfs-scan"
+              "semgrep-scan"
             ],
             "uses-output-of": [
               "betterleaks-scan",
               "go-test-github-com-cidverse-cid",
               "golangci-lint-github-com-cidverse-cid",
-              "semgrep-scan",
-              "trivyfs-scan"
+              "semgrep-scan"
             ],
             "uses-output-of-by-name": [
               "betterleaks-scan",
               "go-test [github.com/cidverse/cid]",
               "golangci-lint [github.com/cidverse/cid]",
-              "semgrep-scan",
-              "trivyfs-scan"
+              "semgrep-scan"
             ],
             "access": {
               "env": [
@@ -1857,6 +2049,12 @@
           "version": "v7.0.1",
           "hash": "3d3c42e5aac5ba805825da76410c181273ba90b1"
         },
+        "pkg:github-action/actions/deploy-pages": {
+          "id": "actions/deploy-pages",
+          "type": "github-action",
+          "version": "v5.0.1",
+          "hash": "368f82528645a54fb793d4d04e342629a3f51346"
+        },
         "pkg:github-action/actions/download-artifact": {
           "id": "actions/download-artifact",
           "type": "github-action",
@@ -1872,14 +2070,14 @@
         "pkg:github-action/step-security/harden-runner": {
           "id": "step-security/harden-runner",
           "type": "github-action",
-          "version": "v2.23.0",
-          "hash": "aebdcf6156ab6691adf63218240e476564a1ed4c"
+          "version": "v2.24.0",
+          "hash": "a0aec960f8e7f7f2a0335a089fb53d28a4bedeab"
         },
         "pkg:github/cidverse/cid": {
           "id": "cidverse/cid",
           "type": "github",
-          "version": "0.13.0",
-          "hash": "617e3bf2dfef293e18a757060fad5777d8c841a81c2ef97eac5969ca51a340f5",
+          "version": "0.14.0",
+          "hash": "fe240f2494df45bb667e2c4883d7a885c35775a0a42834b5b81f1a8707d5509a",
           "gpg-fingerprint": "76A4948E69C62589C7B0AB84E414434DF5371FB6"
         }
       },
