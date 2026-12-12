@@ -163,7 +163,7 @@ cosign verify-blob --bundle mylib-1.0.0.jar.sigstore.json \
   existing signatures are kept, a different file under an existing path fails.
 - **Maven Central Portal** (release repository url on `central.sonatype.com`, not `/repository/...`): the signed bundle
   without repository metadata is uploaded as one deployment with the Portal publisher API (Portal user token as
-  username / password, sent as bearer token). Every published file needs an `.asc` signature. CID waits until the
+  username / password, sent as bearer token), named after the bundle file without its suffix (`lib-1.0.0`). Every published file needs an `.asc` signature. CID waits until the
   Portal validated it (up to 15 minutes, a failed validation fails the job with the Portal's errors) and the deployment
   is then published in the Portal UI (`MAVEN_CENTRAL_PUBLISHING_TYPE=USER_MANAGED`, default), or the Portal publishes
   it right away (`AUTOMATIC`). Snapshots go to `https://central.sonatype.com/repository/maven-snapshots/` like any

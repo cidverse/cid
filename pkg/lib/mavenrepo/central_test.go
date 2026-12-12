@@ -37,7 +37,7 @@ func (p *testCentralPortal) ServeHTTP(w http.ResponseWriter, req *http.Request) 
 	switch req.URL.Path {
 	case "/api/v1/publisher/upload":
 		p.publishingType = req.URL.Query().Get("publishingType")
-		assert.Equal(p.t, "lib-1.1.0.release.bundle.zip", req.URL.Query().Get("name"))
+		assert.Equal(p.t, "lib-1.1.0", req.URL.Query().Get("name"))
 		p.uploaded = map[string][]byte{}
 		file, _, err := req.FormFile("bundle")
 		if !assert.NoError(p.t, err) {
@@ -163,4 +163,11 @@ func TestCentralPortalUploadError(t *testing.T) {
 
 	_, err := testPortal(server).Publish(context.Background(), "lib-1.1.0.release.bundle.zip", signedTestBundle(t), CentralPublishingUserManaged, nil)
 	assert.ErrorContains(t, err, "status 401: invalid token")
+}
+
+func TestCentralDeploymentName(t *testing.T) {
+	assert.Equal(t, "lib-1.0.0", CentralDeploymentName("lib-1.0.0.release.bundle.zip"))
+	assert.Equal(t, "lib-1.0.0", CentralDeploymentName("lib-1.0.0.bundle.zip"))
+	assert.Equal(t, "central-bundle", CentralDeploymentName("central-bundle.release.zip"))
+	assert.Equal(t, "bundle", CentralDeploymentName("bundle"))
 }

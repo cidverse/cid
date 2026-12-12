@@ -89,6 +89,16 @@ func (p CentralPortal) Publish(ctx context.Context, name string, b *Bundle, publ
 	return p.Wait(ctx, id, publishingType, log)
 }
 
+// CentralDeploymentName returns the bundle file name without its bundle suffix (`lib-1.0.0.release.bundle.zip` → `lib-1.0.0`).
+func CentralDeploymentName(file string) string {
+	for _, suffix := range []string{".release.bundle.zip", ".bundle.zip", ".release.zip", ".zip"} {
+		if base, ok := strings.CutSuffix(file, suffix); ok && base != "" {
+			return base
+		}
+	}
+	return file
+}
+
 // Upload uploads the bundle without repository metadata (the Portal creates it) and returns the deployment id.
 func (p CentralPortal) Upload(ctx context.Context, name string, b *Bundle, publishingType string) (string, error) {
 	upload := &Bundle{files: map[string][]byte{}}
@@ -115,7 +125,7 @@ func (p CentralPortal) Upload(ctx context.Context, name string, b *Bundle, publi
 		return "", err
 	}
 
-	endpoint, err := p.endpoint("/api/v1/publisher/upload", url.Values{"name": {name}, "publishingType": {publishingType}})
+	endpoint, err := p.endpoint("/api/v1/publisher/upload", url.Values{"name": {CentralDeploymentName(name)}, "publishingType": {publishingType}})
 	if err != nil {
 		return "", err
 	}

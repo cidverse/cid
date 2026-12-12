@@ -121,7 +121,7 @@ Settings → Advanced Security:
 
 - **Private vulnerability reporting**: an
 - **Dependency graph**, **Dependabot alerts**: an
-- **Secret Protection**: Secret Scanning und **Push protection** an
+- **Secret Protection**: an, danach **Push protection** (erscheint darunter, sobald Secret Protection an ist): an
 - **Code scanning**: CID lädt die SARIF-Berichte seiner Scanner hoch; die Check-Run-Fehlerschwellen auf *High or higher*
   (Security) und *Only errors* (Standard) setzen
 
@@ -159,7 +159,7 @@ Attestation ab. Siehe [Releases](index.md#releases) und [Supply Chain](../supply
 | ☐ | Environment `release` mit Tag-Regel `v*` und den Release-Secrets | Settings → Environments |
 | ☐ | Keine Release-Secrets auf Repository- / Organisationsebene | Settings → Secrets and variables → Actions |
 | ☐ | Commit-Kommentare aus, Release immutability an | Settings → General |
-| ☐ | Private vulnerability reporting, Dependabot alerts, Secret Scanning mit Push protection | Settings → Advanced Security |
+| ☐ | Private vulnerability reporting, Dependabot alerts, Secret Protection, danach Push protection | Settings → Advanced Security |
 | ☐ | Fehlerschwellen für Code Scanning | Settings → Advanced Security → Code scanning |
 
 Alle empfohlenen Einstellungen mit Hintergrund: [GitHub-Repository absichern](../security/github.md).

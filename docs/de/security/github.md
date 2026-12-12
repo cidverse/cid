@@ -102,8 +102,9 @@ Settings → Advanced Security
 - **Private vulnerability reporting**: an, damit Meldungen als Entwurf eines Security Advisory ankommen statt als
   öffentliches Issue.
 - **Dependency graph** und **Dependabot alerts**: an.
-- **Secret Protection**: Secret Scanning und **Push protection** aktivieren; Letzteres blockiert Pushes mit bekannten
-  Secret-Typen. Validity checks aktivieren, wo verfügbar.
+- **Secret Protection**: zuerst aktivieren; es überwacht das Repository laufend auf offengelegte Secrets. Danach
+  darunter **Push protection** aktivieren, das Pushes mit unterstützten Secret-Typen blockiert. Validity checks
+  aktivieren, wo verfügbar.
 - **Code scanning**: CID lädt die SARIF-Berichte seiner Scanner hoch. Unter *Protection rules → Check runs failure
   threshold* die *Security alert severity* auf *High or higher* (oder *Medium or higher*) und die *Standard alert
   severity* auf *Only errors* setzen.

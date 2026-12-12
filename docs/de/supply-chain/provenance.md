@@ -174,7 +174,8 @@ cosign verify-blob --bundle mylib-1.0.0.jar.sigstore.json \
   übersprungen, vorhandene Signaturen bleiben, eine andere Datei unter einem vorhandenen Pfad scheitert.
 - **Maven Central Portal** (Release-Repository-URL auf `central.sonatype.com`, nicht `/repository/...`): Das signierte
   Bundle ohne Repository-Metadaten wird als ein Deployment über die Publisher-API des Portals hochgeladen
-  (Portal-User-Token als Benutzername / Passwort, gesendet als Bearer-Token). Jede veröffentlichte Datei braucht eine
+  (Portal-User-Token als Benutzername / Passwort, gesendet als Bearer-Token), benannt nach der Bundle-Datei ohne ihre
+  Endung (`lib-1.0.0`). Jede veröffentlichte Datei braucht eine
   `.asc`-Signatur. CID wartet, bis das Portal das Deployment validiert hat (bis zu 15 Minuten, eine fehlgeschlagene
   Validierung lässt den Job mit den Fehlern des Portals scheitern); danach wird es in der Portal-Oberfläche
   veröffentlicht (`MAVEN_CENTRAL_PUBLISHING_TYPE=USER_MANAGED`, Standard), oder das Portal veröffentlicht es sofort

@@ -116,7 +116,7 @@ Settings → Advanced Security:
 
 - **Private vulnerability reporting**: on
 - **Dependency graph**, **Dependabot alerts**: on
-- **Secret Protection**: secret scanning and **push protection** on
+- **Secret Protection**: on, then **Push protection** (shown below it once Secret Protection is on): on
 - **Code scanning**: CID uploads the SARIF reports of its scanners; set the check run failure thresholds to *High or
   higher* (security) and *Only errors* (standard)
 
@@ -154,7 +154,7 @@ See [Releases](index.md#releases) and [Supply chain](../supply-chain/index.md).
 | ☐ | `release` environment with tag rule `v*` and the release secrets | Settings → Environments |
 | ☐ | No release secrets at repository / organization level | Settings → Secrets and variables → Actions |
 | ☐ | Commit comments off, release immutability on | Settings → General |
-| ☐ | Private vulnerability reporting, Dependabot alerts, secret scanning with push protection | Settings → Advanced Security |
+| ☐ | Private vulnerability reporting, Dependabot alerts, Secret Protection, then Push protection | Settings → Advanced Security |
 | ☐ | Code scanning failure thresholds | Settings → Advanced Security → Code scanning |
 
 All recommended settings with background: [Securing a GitHub repository](../security/github.md).
