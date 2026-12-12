@@ -127,10 +127,9 @@ zusätzlich eine einmalige [GitHub-Pages-Einrichtung](actions/static-sites.md#gi
 
 ### Deployments {#deployments}
 
-Die Stage `deploy` läuft in Release-Pipelines. Deployment-Steps werden einmal pro Deployment-**Environment** des
-Repositorys (GitHub- / GitLab-Environments) geplant, dessen Name auf `release-.*` passt und dessen Variablen das
-Deployment konfigurieren (siehe [Regeln: Environments](concepts/rules.md#environments)). Secrets, Schutzregeln und
-Freigaben der Environments gelten wie gewohnt.
+Die Stage `deploy` läuft in Release-Pipelines. Jedes Deployment-Modul deployt im GitHub- / GitLab-Environment mit dem
+Namen seines Deployment-Environments, sodass Secrets, Schutzregeln und Freigaben des Environments greifen. Lege
+Release- und Deployment-Secrets in Environments ab, siehe [Geschützte Environments](security/environments.md).
 
 - Helm: Deployment-Module aus `.env-<environment>`-Dateien oder einer helmfile, siehe
   [Helm](actions/helm.md#deployment-modules).

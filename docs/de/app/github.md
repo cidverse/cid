@@ -48,9 +48,12 @@ Variablen (z. B. `GITHUB_WORKFLOW_REF`) sind als Pattern deklariert, damit sie n
 
 ## Environments {#environments}
 
-Deployment-Steps sind an GitHub-Environments gebunden (`environment: name:`), sodass Secrets, Schutzregeln und
-Freigaben der Environments greifen. Berücksichtigt werden nur Environments, die auf das Muster des Workflows passen
-(`release-.*`, `pr-.*`, `nightly-.*`).
+Steps sind an GitHub-Environments gebunden (`environment: name:`), sodass Secrets, Schutzregeln und Freigaben der
+Environments greifen: Release- / Nightly-Steps, die Variablen des Environments `release` / `nightly` verwenden,
+Deploy-Steps von Deployment-Modulen (Environment mit dem Namen des Moduls) und Steps, die pro Environment mit dem Muster
+des Workflows geplant werden (`release-.*`, `pr-.*`, `nightly-.*`). Empfohlene Einrichtung:
+[Geschützte Environments](../security/environments.md#github), Repository-Einstellungen:
+[GitHub-Repository absichern](../security/github.md).
 
 Pages-Deployments (`github-pages-publish`) laufen immer im Environment `github-pages`: Der Job lädt die Site als
 Artefakt `github-pages-<run attempt>` hoch und führt `actions/deploy-pages` aus. Das Repository braucht die

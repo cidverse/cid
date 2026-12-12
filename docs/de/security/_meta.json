@@ -1,1 +1,1 @@
-["secret-management", "redaction", "egress-filter", "egress-policy", "egress-internals"]
+["secret-management", "environments", "github", "gitlab", "redaction", "egress-filter", "egress-policy", "egress-internals"]

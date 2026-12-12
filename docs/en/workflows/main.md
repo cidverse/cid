@@ -7,15 +7,16 @@ the [workflow type](#workflow-types) decides which parts apply.
 
 The generator renders one CI workflow per type. The type is exposed to rules as `CID_WORKFLOW_TYPE`.
 
-| Generated workflow | Type | Triggers (defaults) | Environments |
-| --- | --- | --- | --- |
-| Main | `main` | push to the default branch (and `develop` if it exists), manual | – |
-| Release | `release` | push of tags `v[0-9]+.[0-9]+.[0-9]+`, manual | `release-.*` |
-| Pull Request | `pull-request` | pull / merge requests targeting the main branches | `pr-.*` |
-| Nightly | `nightly` | weekly schedule (minute / hour derived from the repository id to spread load), manual | `nightly-.*` |
+| Generated workflow | Type | Triggers (defaults) | Environment | Environments |
+| --- | --- | --- | --- | --- |
+| Main | `main` | push to the default branch (and `develop` if it exists), manual | – | – |
+| Release | `release` | push of tags `v[0-9]+.[0-9]+.[0-9]+`, manual | `release` | `release-.*` |
+| Pull Request | `pull-request` | pull / merge requests targeting the main branches | – | `pr-.*` |
+| Nightly | `nightly` | weekly schedule (minute / hour derived from the repository id to spread load), manual | `nightly` | `nightly-.*` |
 
-"Environments" is the pattern of deployment environments the workflow plans steps for, see
-[Rules: environments](../concepts/rules.md#environments). Locally (`cid plan generate` / `execute`) the type is empty.
+"Environment" is the environment of the steps that use its variables (only if it exists), see
+[Protected environments](../security/environments.md). "Environments" is the pattern of deployment environments the
+workflow plans steps for, see [Rules: environments](../concepts/rules.md#environments). Locally (`cid plan generate` / `execute`) the type is empty.
 
 ## Stages
 

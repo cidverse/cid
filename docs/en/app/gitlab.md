@@ -14,7 +14,7 @@ CID renders all workflow types into one `.gitlab-ci.yml`. Instead of committing 
 - **Stages**: the plan's stages.
 - **Jobs**: one per workflow and step, named `<workflow-slug>/<step name>`:
   - `needs` = dependencies, `dependencies` = steps whose artifacts are downloaded,
-  - `environment: name:` for deployment steps, `id_tokens` for steps that need an OIDC token (Sigstore),
+  - `environment: name:` for steps bound to an environment (see [Protected environments](../security/environments.md)), `id_tokens` for steps that need an OIDC token (Sigstore),
   - `pages: publish:` for the Pages step (`gitlab-pages-publish`, GitLab 17.9+, see
     [Static sites and Pages](../actions/static-sites.md#gitlab-pages-publish)),
   - `timeout`, `retry` on runner / API / scheduler failures, `interruptible: true`,
@@ -38,7 +38,8 @@ Scheduled workflows (Nightly) need a pipeline schedule whose **description** is 
 
 GitLab jobs don't declare per-action variables, see
 [Environment variables](../configuration/environment-variables.md#action-environment). Protect and environment-scope
-secrets in GitLab as usual.
+release and deployment secrets, see [Protected environments](../security/environments.md#gitlab). Project settings:
+[Securing a GitLab project](../security/gitlab.md).
 
 ## Reports
 

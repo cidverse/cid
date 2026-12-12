@@ -5,7 +5,6 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/cidverse/cid/pkg/app/appcommon"
 	"github.com/cidverse/cid/pkg/app/appconfig"
 	"github.com/cidverse/cid/pkg/app/apptask"
 	"github.com/cidverse/cid/pkg/constants"
@@ -37,12 +36,7 @@ func GitLabWorkflowTask(taskContext taskcommon.TaskContext, opts TaskOptions) (a
 				wfKey := pair.Key
 				wfConfig := pair.Value
 
-				filteredEnvs, wfErr := appcommon.FilterVCSEnvironments(data.Environments, wfConfig.EnvironmentPattern)
-				if wfErr != nil {
-					return "", fmt.Errorf("failed to filter workflow environments [%s]: %w", wfKey, wfErr)
-				}
-
-				wtd, wfErr := appconfig.GenerateWorkflowData(data.CidContext, taskContext, data.Conf, wfKey, wfConfig, data.ProjectVariables, filteredEnvs, gitlabWorkflowDependencies, gitlabNetworkAllowList)
+				wtd, wfErr := appconfig.GenerateWorkflowData(data.CidContext, taskContext, data.Conf, wfKey, wfConfig, data.ProjectVariables, data.Environments, gitlabWorkflowDependencies, gitlabNetworkAllowList)
 				if wfErr != nil {
 					return "", fmt.Errorf("failed to generate workflow template [%s]: %w", wfKey, wfErr)
 				}

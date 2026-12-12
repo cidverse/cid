@@ -141,12 +141,14 @@ type StepMetadata struct {
 }
 
 type PlanContext struct {
-	ProjectDir      string
-	Environment     map[string]string
-	Stages          []string
-	VCSVariables    []api.CIVariable
-	VCSEnvironments map[string]appcommon.VCSEnvironment
-	Registry        catalog.Config
-	Modules         []*analyzerapi.ProjectModule
-	Mirrors         map[string]actionsdk.RegistryMirror
+	ProjectDir          string
+	Environment         map[string]string
+	Stages              []string
+	VCSVariables        []api.CIVariable
+	VCSEnvironments     map[string]appcommon.VCSEnvironment // environments the rules fan out to
+	NamedEnvironments   map[string]appcommon.VCSEnvironment
+	WorkflowEnvironment string
+	Registry            catalog.Config
+	Modules             []*analyzerapi.ProjectModule
+	Mirrors             map[string]actionsdk.RegistryMirror
 }

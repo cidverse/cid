@@ -71,3 +71,7 @@ When an action's rules don't match with the project variables, they are evaluate
 environment of the repository, using the environment's variables. Each matching environment creates its own step,
 bound to that environment (GitHub `environment:`, GitLab `environment: name:`). The generator only passes the
 environments whose name matches the workflow's environment pattern (e.g. `release-.*` for the release workflow).
+
+The project variables already include the variables of the workflow environment (`release`, `nightly`) and, for `deploy`
+steps of deployment modules, of the module's environment. Those steps run in that environment, see
+[Protected environments](../security/environments.md).

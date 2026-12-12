@@ -123,10 +123,9 @@ Signing needs no setup on github.com and gitlab.com (keyless Sigstore). Static s
 
 ### Deployments
 
-The `deploy` stage runs in release pipelines. Deployment steps are planned once per deployment **environment** of the
-repository (GitHub / GitLab environments) whose name matches `release-.*` and whose variables configure the deployment
-(see [Rules: environments](concepts/rules.md#environments)). Environment secrets, protection rules and approvals apply
-as usual.
+The `deploy` stage runs in release pipelines. Each deployment module deploys in the GitHub / GitLab environment named like its
+deployment environment, so environment secrets, protection rules and approvals apply. Store release and
+deployment secrets in environments, see [Protected environments](security/environments.md).
 
 - Helm: deployment modules from `.env-<environment>` files or a helmfile, see [Helm](actions/helm.md#deployment-modules).
 - Ansible: see [Ansible](actions/ansible.md).

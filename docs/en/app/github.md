@@ -48,9 +48,11 @@ Pull request runs never get write scopes.
 
 ## Environments
 
-Deployment steps are bound to GitHub environments (`environment: name:`), so environment secrets, protection rules and
-approvals apply. Only environments matching the workflow's pattern are considered (`release-.*`, `pr-.*`,
-`nightly-.*`).
+Steps are bound to GitHub environments (`environment: name:`), so environment secrets, protection rules and approvals
+apply: release / nightly steps that use variables of the `release` / `nightly` environment, deploy steps of deployment
+modules (environment named like the module's), and steps planned per environment matching the workflow's pattern
+(`release-.*`, `pr-.*`, `nightly-.*`). Recommended setup: [Protected environments](../security/environments.md#github), repository settings:
+[Securing a GitHub repository](../security/github.md).
 
 Pages deployments (`github-pages-publish`) always run in the `github-pages` environment: the job uploads the site as
 the `github-pages-<run attempt>` artifact and runs `actions/deploy-pages`. The repository needs Pages source **GitHub Actions** and a

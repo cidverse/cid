@@ -134,8 +134,8 @@ github.com/cidverse/go-vcsapp v0.0.0-20261130194423-1d2b55dd65da h1:1bBgDo1OyujF
 github.com/cidverse/go-vcsapp v0.0.0-20261130194423-1d2b55dd65da/go.mod h1:bnfrqquG5OFH4xwnWTiLQF+23Up7JEfVtN36HmWmUTk=
 github.com/cidverse/normalizeci v1.1.1-0.20261210141414-b31bf6ac7eb1 h1:ByiksudnXQofa/Np04TUV6R0oTSkG5bwq4BD3mtI7Zw=
 github.com/cidverse/normalizeci v1.1.1-0.20261210141414-b31bf6ac7eb1/go.mod h1:EWqYIktQoIiADPMZmAlYZRPFZGRFU5a9yHLd17NAGL8=
-github.com/cidverse/repoanalyzer v0.1.1-0.20261211120220-68eee1a7742e h1:FYvVk7IXxoRS2TgX+VufNP48CA1rTL+/VH2kKlIIb4Y=
-github.com/cidverse/repoanalyzer v0.1.1-0.20261211120220-68eee1a7742e/go.mod h1:UNazadrVbXg0OnV9o2P/sPG3zKZXnnEHfBezfoeoFlI=
+github.com/cidverse/repoanalyzer v0.1.1-0.20261211234839-3264cbc7eafa h1:nm5IqR9/pkrccA4nbgy6Xh+cUNaVbY8UDqrlqnSdev8=
+github.com/cidverse/repoanalyzer v0.1.1-0.20261211234839-3264cbc7eafa/go.mod h1:UNazadrVbXg0OnV9o2P/sPG3zKZXnnEHfBezfoeoFlI=
 github.com/cloudflare/circl v1.6.5 h1:O64F26HEqNhznd/hrC5KZXVKYuKM2rx4deZDTc4ihQA=
 github.com/cloudflare/circl v1.6.5/go.mod h1:h5LNyxAc5nTue9DS5jT+48en2PSDYt3zdGnz5OstK6c=
 github.com/codahale/rfc6979 v0.0.0-20141003034818-6a90f24967eb h1:EDmT6Q9Zs+SbUoc7Ik9EfrFqcylYqgPZ9ANSbTAntnE=

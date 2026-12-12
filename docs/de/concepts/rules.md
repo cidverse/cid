@@ -72,3 +72,7 @@ Repositorys mit dessen Variablen erneut ausgewertet. Jedes passende Environment 
 dieses Environment gebunden ist (GitHub `environment:`, GitLab `environment: name:`). Der Generator übergibt nur die
 Environments, deren Name auf das Environment-Muster des Workflows passt (z. B. `release-.*` für den
 Release-Workflow).
+
+Die Projektvariablen enthalten bereits die Variablen des Workflow-Environments (`release`, `nightly`) und, für
+`deploy`-Steps von Deployment-Modulen, die des Environments des Moduls. Diese Steps laufen in diesem Environment, siehe
+[Geschützte Environments](../security/environments.md).

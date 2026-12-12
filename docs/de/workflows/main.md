@@ -7,15 +7,16 @@ nutzen ihn; der [Workflow-Typ](#workflow-types) entscheidet, welche Teile greife
 
 Der Generator rendert einen CI-Workflow pro Typ. Der Typ steht Regeln als `CID_WORKFLOW_TYPE` zur Verfügung.
 
-| Erzeugter Workflow | Typ | Auslöser (Standard) | Environments |
-| --- | --- | --- | --- |
-| Main | `main` | Push auf den Default-Branch (und `develop`, falls vorhanden), manuell | – |
-| Release | `release` | Push von Tags `v[0-9]+.[0-9]+.[0-9]+`, manuell | `release-.*` |
-| Pull Request | `pull-request` | Pull / Merge Requests auf die Haupt-Branches | `pr-.*` |
-| Nightly | `nightly` | wöchentlicher Zeitplan (Minute / Stunde aus der Repository-ID abgeleitet, um die Last zu verteilen), manuell | `nightly-.*` |
+| Erzeugter Workflow | Typ | Auslöser (Standard) | Environment | Environments |
+| --- | --- | --- | --- | --- |
+| Main | `main` | Push auf den Default-Branch (und `develop`, falls vorhanden), manuell | – | – |
+| Release | `release` | Push von Tags `v[0-9]+.[0-9]+.[0-9]+`, manuell | `release` | `release-.*` |
+| Pull Request | `pull-request` | Pull / Merge Requests auf die Haupt-Branches | – | `pr-.*` |
+| Nightly | `nightly` | wöchentlicher Zeitplan (Minute / Stunde aus der Repository-ID abgeleitet, um die Last zu verteilen), manuell | `nightly` | `nightly-.*` |
 
-„Environments“ ist das Muster der Deployment-Environments, für die der Workflow Steps plant, siehe
-[Regeln: Environments](../concepts/rules.md#environments). Lokal (`cid plan generate` / `execute`) ist der Typ leer.
+„Environment“ ist das Environment der Steps, die seine Variablen verwenden (nur wenn es existiert), siehe
+[Geschützte Environments](../security/environments.md). „Environments“ ist das Muster der Deployment-Environments,
+für die der Workflow Steps plant, siehe [Regeln: Environments](../concepts/rules.md#environments). Lokal (`cid plan generate` / `execute`) ist der Typ leer.
 
 ## Stages {#stages}
 
