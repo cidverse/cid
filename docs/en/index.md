@@ -26,7 +26,7 @@ same steps on a developer machine.
 
 | You want to | Read |
 | --- | --- |
-| use CID in your repositories (managed App on github.com / gitlab.com, configuration, releases, deployments) | [Getting started](getting-started.md) |
+| use CID in your repositories (managed App on github.com / gitlab.com, configuration, releases, deployments) | [Getting started](getting-started/index.md) |
 | try CID on a repository from your machine, debug a step | [Running CID locally](cli/local.md) |
 | run your own App or server instance | [Self-hosted App](app/index.md), [Operator configuration](app/operator-config.md) |
 | understand how a pipeline is built | [Pipeline model](concepts/pipeline-model.md), [Main workflow](workflows/main.md) |

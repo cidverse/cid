@@ -26,7 +26,7 @@ aus, die dieselben Schritte auch auf einem Entwicklerrechner ausführt.
 
 | Du möchtest | Lies |
 | --- | --- |
-| CID in deinen Repositorys nutzen (verwaltete App auf github.com / gitlab.com, Konfiguration, Releases, Deployments) | [Erste Schritte](getting-started.md) |
+| CID in deinen Repositorys nutzen (verwaltete App auf github.com / gitlab.com, Konfiguration, Releases, Deployments) | [Erste Schritte](getting-started/index.md) |
 | CID auf deinem Rechner an einem Repository ausprobieren, einen Step debuggen | [CID lokal ausführen](cli/local.md) |
 | eine eigene App- oder Server-Instanz betreiben | [Self-Hosted App](app/index.md), [App-Konfiguration](app/operator-config.md) |
 | verstehen, wie eine Pipeline aufgebaut wird | [Pipeline-Modell](concepts/pipeline-model.md), [Main-Workflow](workflows/main.md) |

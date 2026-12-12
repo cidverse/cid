@@ -59,6 +59,28 @@ func TestBuildStepIncludesNetworkURLEnv(t *testing.T) {
 	assert.Equal(t, StepAccessNetwork{"central.sonatype.com:443", "nexus.example.com:443", "10.0.0.5:8081"}, step.Access.Network)
 }
 
+func TestBuildStepAddsPackagesResourceForGitHubPackages(t *testing.T) {
+	catalogAction := catalog.Action{URI: "builtin://actions/gradle-publish"}
+	catalogAction.Metadata.Name = "gradle-publish"
+	catalogAction.Metadata.Access.Resources = []actionsdk.ActionAccessResource{actionsdk.ResourceReleases}
+	catalogAction.Metadata.Access.Environment = []actionsdk.ActionAccessEnv{
+		{Name: "MAVEN_REPO_URL", NetworkURL: true},
+		{Name: "MAVEN_REPO_SNAPSHOT_URL", NetworkURL: true},
+	}
+
+	// other repositories get no packages permission
+	step := buildStep(catalogAction, catalog.WorkflowAction{Stage: "publish"}, 0, "gradle-publish", nil, "", map[string]string{"MAVEN_REPO_URL": "https://nexus.example.com/repository/maven/"}, nil, nil)
+	assert.Equal(t, []actionsdk.ActionAccessResource{actionsdk.ResourceReleases}, step.Access.Resources)
+
+	// any url variable on GitHub Packages
+	step = buildStep(catalogAction, catalog.WorkflowAction{Stage: "publish"}, 0, "gradle-publish", nil, "", map[string]string{
+		"MAVEN_REPO_URL":          "https://nexus.example.com/repository/maven/",
+		"MAVEN_REPO_SNAPSHOT_URL": "https://maven.pkg.github.com/octo/project",
+	}, nil, nil)
+	assert.Equal(t, []actionsdk.ActionAccessResource{actionsdk.ResourceReleases, actionsdk.ResourcePackages}, step.Access.Resources)
+	assert.Equal(t, []actionsdk.ActionAccessResource{actionsdk.ResourceReleases}, catalogAction.Metadata.Access.Resources, "metadata must not be modified")
+}
+
 func TestURLHostAndPort(t *testing.T) {
 	assert.Equal(t, "repo.example.com:443", urlHostAndPort(" https://repo.example.com/maven "))
 	assert.Equal(t, "repo.example.com:80", urlHostAndPort("http://repo.example.com"))

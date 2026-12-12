@@ -161,3 +161,35 @@ func MavenReleaseBundleName(name string) string {
 	}
 	return strings.TrimSuffix(name, ".zip") + ".release.zip"
 }
+
+// GitHubPackagesMavenURL is the url prefix of maven repositories on GitHub Packages.
+const GitHubPackagesMavenURL = "https://maven.pkg.github.com/"
+
+// GitHubPackagesEnv are the runner-provided variables used to authenticate with GitHub Packages.
+var GitHubPackagesEnv = []actionsdk.ActionAccessEnv{
+	{
+		Name:        "^GITHUB_ACTOR$",
+		Description: "The GitHub actor (runner-provided), used as user for maven repositories on GitHub Packages (https://maven.pkg.github.com/).",
+		Pattern:     true,
+	},
+	{
+		Name:        "GITHUB_TOKEN",
+		Description: "The GitHub token (job token, packages: write), used for maven repositories on GitHub Packages (https://maven.pkg.github.com/).",
+		Secret:      true,
+	},
+}
+
+// GitHubPackagesCredentials fills unset credentials with the job's GITHUB_ACTOR / GITHUB_TOKEN for GitHub Packages repositories.
+func GitHubPackagesCredentials(repoURL string, username string, password string, env map[string]string) (string, string) {
+	if !strings.HasPrefix(repoURL, GitHubPackagesMavenURL) {
+		return username, password
+	}
+	if username == "" {
+		// any user is accepted with the job token
+		username = util.FirstNonEmpty([]string{env["GITHUB_ACTOR"], "github-actions"})
+	}
+	if password == "" {
+		password = env["GITHUB_TOKEN"]
+	}
+	return username, password
+}

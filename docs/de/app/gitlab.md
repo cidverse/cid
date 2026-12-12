@@ -14,7 +14,7 @@ CID rendert alle Workflow-Typen in eine `.gitlab-ci.yml`. Statt sie zu committen
 - **Stages**: die Stages des Plans.
 - **Jobs**: einer pro Workflow und Step, benannt `<workflow-slug>/<step name>`:
   - `needs` = Abhängigkeiten, `dependencies` = Steps, deren Artefakte heruntergeladen werden,
-  - `environment: name:` für Deployment-Steps, `id_tokens` für Steps, die ein OIDC-Token brauchen (Sigstore),
+  - `environment: name:` für an ein Environment gebundene Steps (siehe [Geschützte Environments](../security/environments.md)), `id_tokens` für Steps, die ein OIDC-Token brauchen (Sigstore),
   - `pages: publish:` für den Pages-Step (`gitlab-pages-publish`, GitLab 17.9+, siehe
     [Statische Sites und Pages](../actions/static-sites.md#gitlab-pages-publish)),
   - `timeout`, `retry` bei Runner- / API- / Scheduler-Fehlern, `interruptible: true`,
@@ -38,8 +38,9 @@ z. B. `nightly`.
 ## Variablen {#variables}
 
 GitLab-Jobs deklarieren keine Variablen pro Action, siehe
-[Umgebungsvariablen](../configuration/environment-variables.md#action-environment). Schütze Secrets in GitLab wie
-gewohnt (protected, Environment-Scope).
+[Umgebungsvariablen](../configuration/environment-variables.md#action-environment). Schütze Release- und
+Deployment-Secrets (protected, Environment-Scope), siehe [Geschützte Environments](../security/environments.md#gitlab). Projekteinstellungen:
+[GitLab-Projekt absichern](../security/gitlab.md).
 
 ## Reports {#reports}
 

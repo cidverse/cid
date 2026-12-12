@@ -75,8 +75,8 @@ Pusht das Chart in eine OCI-Registry (`helm registry login`, `helm push`).
 | Tools | `helm` |
 
 Deployt ein Chart mit `helm upgrade --install --namespace <ns>`. Remote-Charts werden mit `helm show chart` /
-`helm pull` aufgelöst. Pro Deployment-Environment, dessen Variablen das Deployment konfigurieren, wird ein Step
-geplant.
+`helm pull` aufgelöst. Der Step läuft im GitHub- / GitLab-Environment mit dem Namen des Deployment-Environments des
+Moduls, siehe [Geschützte Environments](../security/environments.md).
 
 | Variable | Beschreibung |
 | --- | --- |

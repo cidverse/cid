@@ -51,7 +51,7 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
         In multi-project builds only the bundle of the root project is used, it contains the publications of every subproject.
         Snapshots and projects without a bundle are published with "gradle publish" (the project configures the repository from MAVEN_REPO_URL, MAVEN_REPO_USERNAME / MAVEN_REPO_PASSWORD or MAVEN_REPO_HEADER_NAME / MAVEN_REPO_HEADER_VALUE).
 
-        Username and password are not required when publishing to GitHub Packages. (https://maven.pkg.github.com/<your_username>/<your_repository>)
+        Username and password are not required when publishing to GitHub Packages (https://maven.pkg.github.com/<owner>/<repository>), the job token (GITHUB_TOKEN) is used. Generated GitHub workflows grant the job packages: write when a repository url points to GitHub Packages.
 
         Repositories that authenticate via HTTP header instead of username/password (e.g. a GitLab package registry) can be configured using MAVEN_REPO_HEADER_NAME and MAVEN_REPO_HEADER_VALUE instead of MAVEN_REPO_USERNAME and MAVEN_REPO_PASSWORD.
 
@@ -192,16 +192,7 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 					Name:        common.SigstoreSignEnv,
 					Description: "Set to false to disable keyless Sigstore signing of releases.",
 				},
-				{
-					Name:        "GITHUB_ACTOR",
-					Description: "The GitHub actor to use for pushing the artifacts to a maven repository on GitHub Packages (https://maven.pkg.github.com/).",
-				},
-				{
-					Name:        "GITHUB_TOKEN",
-					Description: "The GitHub token to use for pushing the artifacts to a maven repository on GitHub Packages (https://maven.pkg.github.com/).",
-					Secret:      true,
-				},
-			}, common.SigstoreIDTokenAccessEnv...),
+			}, append(common.GitHubPackagesEnv, common.SigstoreIDTokenAccessEnv...)...),
 			IDTokens: common.SigstoreIDTokens,
 			Executables: []actionsdk.ActionAccessExecutable{
 				{
@@ -241,16 +232,6 @@ func (a Action) GetConfig(d *actionsdk.ModuleExecutionContextV1Response) (Config
 	// version
 	if cfg.MavenVersion == "" {
 		cfg.MavenVersion = gradlecommon.GetVersion(d.Env["NCI_COMMIT_REF_TYPE"], d.Env["NCI_COMMIT_REF_RELEASE"], d.Env["NCI_COMMIT_HASH_SHORT"])
-	}
-
-	// github packages
-	if strings.HasPrefix(cfg.MavenRepositoryUrl, "https://maven.pkg.github.com/") {
-		if cfg.MavenRepositoryUsername == "" {
-			cfg.MavenRepositoryUsername = d.Env["GITHUB_ACTOR"]
-		}
-		if cfg.MavenRepositoryPassword == "" {
-			cfg.MavenRepositoryPassword = d.Env["GITHUB_TOKEN"]
-		}
 	}
 
 	return cfg, nil
@@ -319,6 +300,11 @@ func (a Action) Execute() (err error) {
 		repoPassword = firstNonEmpty(cfg.MavenRepositoryReleasePassword, repoPassword)
 		repoHeaderName = firstNonEmpty(cfg.MavenRepositoryReleaseHeaderName, repoHeaderName)
 		repoHeaderValue = firstNonEmpty(cfg.MavenRepositoryReleaseHeaderValue, repoHeaderValue)
+	}
+
+	// github packages: job token, unless credentials are set (header auth replaces basic auth)
+	if repoHeaderName == "" {
+		repoUsername, repoPassword = common.GitHubPackagesCredentials(repoUrl, repoUsername, repoPassword, d.Env)
 	}
 
 	// no repository configured for this artifact type (e.g. only a release repository is set but a snapshot is built), skip the publish

@@ -75,7 +75,7 @@ Pushes the chart to an OCI registry (`helm registry login`, `helm push`).
 | Tools | `helm` |
 
 Deploys a chart with `helm upgrade --install --namespace <ns>`. Remote charts are resolved with `helm show chart` /
-`helm pull`. One step is planned per deployment environment whose variables configure the deployment.
+`helm pull`. The step runs in the GitHub / GitLab environment named like the module's deployment environment, see [Protected environments](../security/environments.md).
 
 | Variable | Description |
 | --- | --- |

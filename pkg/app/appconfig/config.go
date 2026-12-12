@@ -41,6 +41,7 @@ type WorkflowConfig struct {
 	TriggerPullRequest         bool     `json:"trigger_pull_request,omitempty"`
 	TriggerPullRequestBranches []string `json:"trigger_pull_request_branches,omitempty"`
 	EnvironmentPattern         string   `json:"environment_pattern,omitempty"` // EnvironmentPattern can be a regex or glob pattern to match which environments should be deployed from this workflow
+	Environment                string   `json:"environment,omitempty"`         // Environment the steps run in that use its variables (e.g. release secrets), if it exists
 }
 
 func PreProcessWorkflowConfig(wfConfig WorkflowConfig, repo api.Repository) WorkflowConfig {
@@ -67,6 +68,7 @@ func DefaultWorkflowConfig(defaultBranch string, branches []string) *orderedmap.
 		TriggerManual:       true,
 		TriggerPush:         true,
 		TriggerPushBranches: triggerBranches,
+		Environment:         "main", // named after the workflow type, not the default branch
 	})
 	workflowMap.Set("Release", WorkflowConfig{
 		Type:               "release",
@@ -74,6 +76,7 @@ func DefaultWorkflowConfig(defaultBranch string, branches []string) *orderedmap.
 		TriggerPush:        true,
 		TriggerPushTags:    []string{"v[0-9]+.[0-9]+.[0-9]+"}, // try to use patterns that are compatible with regex (gitlab) and glob (github)
 		EnvironmentPattern: "release-.*",
+		Environment:        "release",
 	})
 	workflowMap.Set("Pull Request", WorkflowConfig{
 		Type:                       "pull-request",
@@ -88,6 +91,7 @@ func DefaultWorkflowConfig(defaultBranch string, branches []string) *orderedmap.
 		TriggerScheduleCron:     "@weekly",
 		TriggerScheduleBranches: triggerBranches,
 		EnvironmentPattern:      "nightly-.*",
+		Environment:             "nightly",
 	})
 
 	return workflowMap

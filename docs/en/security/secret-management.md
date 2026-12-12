@@ -18,7 +18,8 @@ take precedence over the deployment files. See
 [Project configuration](../configuration/project-config.md#environment-priority).
 
 An action only receives the variables it declares; declared secrets are passed to generated GitHub jobs from
-`secrets.*`. See [Environment variables](../configuration/environment-variables.md#action-environment).
+`secrets.*`. See [Environment variables](../configuration/environment-variables.md#action-environment). Keep release and
+deployment secrets in environments, not at repository level: see [Protected environments](environments.md).
 
 ## Encoded and encrypted values
 

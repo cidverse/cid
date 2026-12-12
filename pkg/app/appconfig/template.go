@@ -1,6 +1,8 @@
 package appconfig
 
 import (
+	"fmt"
+
 	"github.com/cidverse/cid/pkg/app/appcommon"
 	"github.com/cidverse/cid/pkg/common/dependency"
 	"github.com/cidverse/cid/pkg/constants"
@@ -65,18 +67,26 @@ type RenderWorkflowResult struct {
 func GenerateWorkflowData(cidContext *context.CIDContext, taskContext taskcommon.TaskContext, conf Config, wfName string, wfConfig WorkflowConfig, vars []api.CIVariable, environments map[string]appcommon.VCSEnvironment, wfDependencies map[string]dependency.Dependency, networkAllowGlobal []actionsdk.ActionAccessNetwork) (WorkflowData, error) {
 	wfConfig = PreProcessWorkflowConfig(wfConfig, taskContext.Repository)
 
+	// the rules fan out to the environments matching the workflow pattern, the workflow / deployment environments are looked up in all
+	fanOutEnvironments, err := appcommon.FilterVCSEnvironments(environments, wfConfig.EnvironmentPattern)
+	if err != nil {
+		return WorkflowData{}, fmt.Errorf("failed to filter workflow environments [%s]: %w", wfName, err)
+	}
+
 	// generate plan
 	plan, err := plangenerate.GeneratePlan(plangenerate.GeneratePlanRequest{
-		Modules:      cidContext.Modules,
-		Registry:     cidContext.Config.Registry,
-		ProjectDir:   taskContext.Directory,
-		Env:          cidContext.Env,
-		Executables:  cidContext.Executables,
-		Variables:    vars,
-		Environments: environments,
-		PinVersions:  false,
-		WorkflowType: wfConfig.Type,
-		Mirrors:      conf.Mirrors,
+		Modules:             cidContext.Modules,
+		Registry:            cidContext.Config.Registry,
+		ProjectDir:          taskContext.Directory,
+		Env:                 cidContext.Env,
+		Executables:         cidContext.Executables,
+		Variables:           vars,
+		Environments:        fanOutEnvironments,
+		NamedEnvironments:   environments,
+		WorkflowEnvironment: wfConfig.Environment,
+		PinVersions:         false,
+		WorkflowType:        wfConfig.Type,
+		Mirrors:             conf.Mirrors,
 	})
 	if err != nil {
 		return WorkflowData{}, err

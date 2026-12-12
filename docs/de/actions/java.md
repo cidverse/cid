@@ -79,7 +79,7 @@ Führt `gradle check` aus und sammelt JUnit-Ergebnisse, den JaCoCo-Report und de
 | `MAVEN_GPG_SIGN_PASSWORD` | Passphrase des Schlüssels (Secret) |
 | `MAVEN_GPG_SIGN_KEYID` | Key-ID, nur für Unterschlüssel mit `gradle publish` nötig |
 | `CID_SIGSTORE_SIGN` | `false` schaltet die schlüssellose Sigstore-Signierung ab |
-| `GITHUB_ACTOR` / `GITHUB_TOKEN` | Zugangsdaten für GitHub Packages (`https://maven.pkg.github.com/...`) |
+| `GITHUB_ACTOR` / `GITHUB_TOKEN` | vom Runner bereitgestellte Job-Zugangsdaten, genutzt für GitHub Packages (`https://maven.pkg.github.com/<owner>/<repo>`), wenn weder Benutzer / Passwort noch Header gesetzt sind |
 | `MAVEN_VERSION` | Überschreibung der Version |
 
 Einen Signierschlüssel erstellen:
@@ -119,6 +119,10 @@ Führt `verify --batch-mode` aus und sammelt die JUnit- und JaCoCo-Reports.
 Deployt mit Maven. Variablen: `MAVEN_REPO_URL` (erforderlich), `MAVEN_REPO_USERNAME`, `MAVEN_REPO_PASSWORD`,
 `MAVEN_GPG_SIGN_PRIVATEKEY`, `MAVEN_GPG_SIGN_PASSWORD`, `MAVEN_GPG_SIGN_KEYID`, `CID_SIGSTORE_SIGN`,
 `GITHUB_ACTOR` / `GITHUB_TOKEN`, `MAVEN_VERSION`.
+
+GitHub Packages: Es genügt, die Repository-URL auf `https://maven.pkg.github.com/<owner>/<repo>` zu setzen, das Job-Token
+wird verwendet. Generierte GitHub-Workflows geben dem Publish-Job `packages: write`, wenn eine seiner Repository-URL-Variablen
+zur Plan-Zeit auf einen `*.pkg.github.com`-Host zeigt (bei `gradle-publish` auch `MAVEN_REPO_RELEASE_URL` / `MAVEN_REPO_SNAPSHOT_URL`).
 
 Für die GPG-Signierung muss das Projekt das Goal `sign` des `maven-gpg-plugin` (>= 3.2.0) konfigurieren; CID übergibt
 den Schlüssel an den BouncyCastle-Signer (`-Dgpg.signer=bc`). Die schlüssellose Signierung nutzt das

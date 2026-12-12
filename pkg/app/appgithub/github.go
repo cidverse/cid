@@ -112,12 +112,7 @@ func GitHubWorkflowTask(taskContext taskcommon.TaskContext, opts TaskOptions) (a
 			wfConfig := pair.Value
 			slog.With("workflow", wfKey).Debug("generating workflow file")
 
-			filteredEnvs, wfErr := appcommon.FilterVCSEnvironments(environments, wfConfig.EnvironmentPattern)
-			if wfErr != nil {
-				return apptask.WorkflowTaskResult{}, fmt.Errorf("failed to filter workflow environments [%s]: %w", wfKey, wfErr)
-			}
-
-			workflowTemplateData, wfErr := appconfig.GenerateWorkflowData(cid, taskContext, conf, wfKey, wfConfig, vars, filteredEnvs, githubWorkflowDependencies, githubNetworkAllowList)
+			workflowTemplateData, wfErr := appconfig.GenerateWorkflowData(cid, taskContext, conf, wfKey, wfConfig, vars, environments, githubWorkflowDependencies, githubNetworkAllowList)
 			if wfErr != nil {
 				return apptask.WorkflowTaskResult{}, fmt.Errorf("failed to generate workflow template [%s]: %w", wfKey, wfErr)
 			}

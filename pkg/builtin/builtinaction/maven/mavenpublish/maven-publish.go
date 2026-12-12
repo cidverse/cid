@@ -50,7 +50,7 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 
         **Publication**
 
-        Username and password are not required when publishing to GitHub Packages. (https://maven.pkg.github.com/<your_username>/<your_repository>)
+        Username and password are not required when publishing to GitHub Packages (https://maven.pkg.github.com/<owner>/<repository>), the job token (GITHUB_TOKEN) is used. Generated GitHub workflows grant the job packages: write when a repository url points to GitHub Packages.
 
         **Signing**
 
@@ -122,16 +122,7 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 					Name:        common.SigstoreSignEnv,
 					Description: "Set to false to disable keyless Sigstore signing of releases (sigstore-maven-plugin).",
 				},
-				{
-					Name:        "GITHUB_ACTOR",
-					Description: "The GitHub actor to use for pushing the artifacts to a maven repository on GitHub Packages (https://maven.pkg.github.com/).",
-				},
-				{
-					Name:        "GITHUB_TOKEN",
-					Description: "The GitHub token to use for pushing the artifacts to a maven repository on GitHub Packages (https://maven.pkg.github.com/).",
-					Secret:      true,
-				},
-			}, common.SigstoreIDTokenAccessEnv...),
+			}, append(common.GitHubPackagesEnv, common.SigstoreIDTokenAccessEnv...)...),
 			IDTokens: common.SigstoreIDTokens,
 			Executables: []actionsdk.ActionAccessExecutable{
 				{
@@ -172,15 +163,8 @@ func (a Action) Execute() (err error) {
 		return err
 	}
 
-	// github packages
-	if strings.HasPrefix(cfg.MavenRepositoryUrl, "https://maven.pkg.github.com/") {
-		if cfg.MavenRepositoryUsername == "" {
-			cfg.MavenRepositoryUsername = d.Env["GITHUB_ACTOR"]
-		}
-		if cfg.MavenRepositoryPassword == "" {
-			cfg.MavenRepositoryPassword = d.Env["GITHUB_TOKEN"]
-		}
-	}
+	// github packages: job token, unless credentials are set
+	cfg.MavenRepositoryUsername, cfg.MavenRepositoryPassword = common.GitHubPackagesCredentials(cfg.MavenRepositoryUrl, cfg.MavenRepositoryUsername, cfg.MavenRepositoryPassword, d.Env)
 
 	// wrapper (only-script wrappers without a jar fall back to mvn)
 	isUsingWrapper := a.Sdk.FileExistsV1(mavencommon.WrapperJar(d.Module.ModuleDir))

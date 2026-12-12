@@ -2,7 +2,7 @@
 
 Dieser Abschnitt richtet sich an Betreiber, die eine eigene Instanz der App betreiben, z. B. für GitHub Enterprise,
 selbst verwaltetes GitLab oder mit eigenen Registry-Mirrors und Runnern. Auf github.com und gitlab.com kannst du
-stattdessen die verwaltete App nutzen, siehe [Erste Schritte](../getting-started.md#choose-a-setup).
+stattdessen die verwaltete App nutzen, siehe [Erste Schritte](../getting-started/index.md#choose-a-setup).
 
 Die CID GitHub / GitLab App ist CID selbst. Sie rendert die CI-Konfiguration vieler Repositorys aus dem
 [Main-Workflow](../workflows/main.md) und hält sie über Pull / Merge Requests aktuell. Projekte bearbeiten die

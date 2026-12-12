@@ -18,7 +18,9 @@ CI/CD-Variablen Vorrang vor den Deployment-Dateien. Siehe
 [Projektkonfiguration](../configuration/project-config.md#environment-priority).
 
 Eine Action bekommt nur die Variablen, die sie deklariert; deklarierte Secrets werden an erzeugte GitHub-Jobs aus
-`secrets.*` übergeben. Siehe [Umgebungsvariablen](../configuration/environment-variables.md#action-environment).
+`secrets.*` übergeben. Siehe [Umgebungsvariablen](../configuration/environment-variables.md#action-environment). Lege
+Release- und Deployment-Secrets in Environments ab, nicht auf Repository-Ebene: siehe
+[Geschützte Environments](environments.md).
 
 ## Kodierte und verschlüsselte Werte {#encoded-and-encrypted-values}
 

@@ -1,5 +1,5 @@
 [
-  { "text": "Erste Schritte", "link": "/getting-started", "activeMatch": "^/de/getting-started" },
+  { "text": "Erste Schritte", "link": "/getting-started/", "activeMatch": "^/de/getting-started" },
   { "text": "CLI", "link": "/cli/", "activeMatch": "^/de/cli/" },
   { "text": "Konzepte", "link": "/concepts/", "activeMatch": "^/de/concepts/" },
   { "text": "Workflows", "link": "/workflows/", "activeMatch": "^/de/workflows/" },

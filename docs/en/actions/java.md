@@ -79,7 +79,7 @@ Runs `gradle check` and collects JUnit results, the JaCoCo report and the Checks
 | `MAVEN_GPG_SIGN_PASSWORD` | key passphrase (secret) |
 | `MAVEN_GPG_SIGN_KEYID` | key id, only needed for sub keys with `gradle publish` |
 | `CID_SIGSTORE_SIGN` | `false` disables keyless Sigstore signing |
-| `GITHUB_ACTOR` / `GITHUB_TOKEN` | credentials for GitHub Packages (`https://maven.pkg.github.com/...`) |
+| `GITHUB_ACTOR` / `GITHUB_TOKEN` | runner-provided job credentials, used for GitHub Packages (`https://maven.pkg.github.com/<owner>/<repo>`) when no username / password / header is set |
 | `MAVEN_VERSION` | version override |
 
 Creating a signing key:
@@ -119,6 +119,10 @@ Runs `verify --batch-mode` and collects the JUnit and JaCoCo reports.
 Deploys with Maven. Variables: `MAVEN_REPO_URL` (required), `MAVEN_REPO_USERNAME`, `MAVEN_REPO_PASSWORD`,
 `MAVEN_GPG_SIGN_PRIVATEKEY`, `MAVEN_GPG_SIGN_PASSWORD`, `MAVEN_GPG_SIGN_KEYID`, `CID_SIGSTORE_SIGN`,
 `GITHUB_ACTOR` / `GITHUB_TOKEN`, `MAVEN_VERSION`.
+
+GitHub Packages: setting the repository url to `https://maven.pkg.github.com/<owner>/<repo>` is enough, the job token is
+used. Generated GitHub workflows grant the publish job `packages: write` if one of its repository url variables points
+to a `*.pkg.github.com` host at plan time (also `MAVEN_REPO_RELEASE_URL` / `MAVEN_REPO_SNAPSHOT_URL` for `gradle-publish`).
 
 For GPG signing the project must configure the `maven-gpg-plugin` (>= 3.2.0) `sign` goal; CID passes the key to the
 BouncyCastle signer (`-Dgpg.signer=bc`). Keyless signing uses the sigstore-maven-plugin.

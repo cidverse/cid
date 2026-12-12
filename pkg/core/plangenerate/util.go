@@ -136,6 +136,26 @@ func envNetworkHosts(action string, environment []actionsdk.ActionAccessEnv, env
 	return result
 }
 
+// githubPackagesSuffix is the host suffix of the GitHub Packages registries (maven.pkg.github.com, npm.pkg.github.com, ...)
+const githubPackagesSuffix = ".pkg.github.com"
+
+// withGitHubPackages adds the packages resource (packages: write for the job token) when a NetworkURL variable points to GitHub Packages.
+func withGitHubPackages(resources []actionsdk.ActionAccessResource, environment []actionsdk.ActionAccessEnv, env map[string]string) []actionsdk.ActionAccessResource {
+	if slices.Contains(resources, actionsdk.ResourcePackages) {
+		return resources
+	}
+	for _, e := range environment {
+		if !e.NetworkURL || e.Pattern {
+			continue
+		}
+		host, _, err := net.SplitHostPort(urlHostAndPort(env[e.Name]))
+		if err == nil && strings.HasSuffix(strings.ToLower(host), githubPackagesSuffix) {
+			return append(slices.Clone(resources), actionsdk.ResourcePackages)
+		}
+	}
+	return resources
+}
+
 // variablePlaceholder matches variable references (`$VAR`, `${VAR}`) that are only expanded by the CI system at runtime.
 var variablePlaceholder = regexp.MustCompile(`\$(\{[A-Za-z_][A-Za-z0-9_]*\}|[A-Za-z_][A-Za-z0-9_]*)`)
 

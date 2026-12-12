@@ -33,7 +33,7 @@ Die Scopes von `GITHUB_TOKEN` werden pro Job berechnet:
 | `actions`, `contents` | read | immer |
 | `id-token` | write | nicht bei Pull Requests (Provenance / schlüssellose Signierung) |
 | `contents` | write | Action braucht `releases` (nicht bei Pull Requests) |
-| `packages` | write | Action braucht `packages` (nicht bei Pull Requests) |
+| `packages` | write | Action braucht `packages` oder eine Repository-URL-Variable zeigt auf GitHub Packages (`*.pkg.github.com`) (nicht bei Pull Requests) |
 | `security-events` | write | Action braucht `security-events` (SARIF-Upload; nicht bei Pull Requests) |
 | `attestations` | write | Action braucht `attestations` (nicht bei Pull Requests) |
 | `pages` | write | Action braucht `pages` (nicht bei Pull Requests) |
@@ -48,9 +48,12 @@ Variablen (z. B. `GITHUB_WORKFLOW_REF`) sind als Pattern deklariert, damit sie n
 
 ## Environments {#environments}
 
-Deployment-Steps sind an GitHub-Environments gebunden (`environment: name:`), sodass Secrets, Schutzregeln und
-Freigaben der Environments greifen. Berücksichtigt werden nur Environments, die auf das Muster des Workflows passen
-(`release-.*`, `pr-.*`, `nightly-.*`).
+Steps sind an GitHub-Environments gebunden (`environment: name:`), sodass Secrets, Schutzregeln und Freigaben der
+Environments greifen: Main- / Release- / Nightly-Steps, die Variablen des Environments `main` / `release` / `nightly` verwenden,
+Deploy-Steps von Deployment-Modulen (Environment mit dem Namen des Moduls) und Steps, die pro Environment mit dem Muster
+des Workflows geplant werden (`release-.*`, `pr-.*`, `nightly-.*`). Empfohlene Einrichtung:
+[Geschützte Environments](../security/environments.md#github), Repository-Einstellungen:
+[GitHub-Repository absichern](../security/github.md).
 
 Pages-Deployments (`github-pages-publish`) laufen immer im Environment `github-pages`: Der Job lädt die Site als
 Artefakt `github-pages-<run attempt>` hoch und führt `actions/deploy-pages` aus. Das Repository braucht die

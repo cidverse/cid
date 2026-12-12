@@ -1,5 +1,25 @@
 [
   {
+    "version": "9.10.0-milestone-1",
+    "checksum": "455f8fcf61bba206a10e97336ad9743f509ff45b408ad39e9c2b0076492953a1",
+    "wrapperChecksum": "eaca955dac4613e24b90454c452ad3472e2aaf2cbccc037f6663a53c4d0b428b"
+  },
+  {
+    "version": "8.14.9",
+    "checksum": "a74b0d619ee5e00f660528209c00d653b176ff2bdd98f449573c5817c74cb8ff",
+    "wrapperChecksum": "ad16bca46cb71bb5887c546860d93992aeee35c1fdaf4a242b0a612375d937e0"
+  },
+  {
+    "version": "9.9.4",
+    "checksum": "b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b",
+    "wrapperChecksum": "621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8"
+  },
+  {
+    "version": "9.9.3",
+    "checksum": "4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b",
+    "wrapperChecksum": "621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8"
+  },
+  {
     "version": "9.9.2",
     "checksum": "971fcd7150ca4ba04852c0b2ca0d2d0ab9468e14b03473eab19528809914c76b",
     "wrapperChecksum": "621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8"
