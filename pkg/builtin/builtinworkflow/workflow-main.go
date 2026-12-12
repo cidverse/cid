@@ -41,6 +41,7 @@ import (
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/rspress/rspressbuild"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/sbom/sbommerge"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/semgrep/semgrepscan"
+	"github.com/cidverse/cid/pkg/builtin/builtinaction/sign/mavenbundlesign"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/sign/signartifacts"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/sign/sigstoresign"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/sonarqube/sonarqubescan"
@@ -205,6 +206,16 @@ func GetWorkflows() []catalog.Workflow {
 					// merges syft and build plugin sboms into the cid sbom (spdx 3 + cyclonedx export)
 					{
 						ID: sbommerge.URI,
+						Rules: []catalog.WorkflowRule{
+							{
+								Type:       "cel",
+								Expression: `CID_WORKFLOW_TYPE == "release"`,
+							},
+						},
+					},
+					// signs the maven bundles of a release (published by gradle-publish, release asset)
+					{
+						ID: mavenbundlesign.URI,
 						Rules: []catalog.WorkflowRule{
 							{
 								Type:       "cel",

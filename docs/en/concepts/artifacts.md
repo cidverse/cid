@@ -45,7 +45,7 @@ input types that a producer actually outputs.
 | `checksum` | `sha256` | `checksum-artifacts` |
 | `signature` | `pgp`, `sigstore` | `sign-artifacts`, `sigstore-sign` |
 | `maven-bundle` | `zip` | `gradle-build`, `maven-build` (Maven Central Portal bundles) |
-| `maven-release-bundle` | `zip` | `gradle-publish` (signed bundle, release asset) |
+| `maven-release-bundle` | `zip` | `maven-bundle-sign` (signed bundle, release asset) |
 | `changelog` | – | `changelog-generate` |
 
 ## Reports in the CI UI

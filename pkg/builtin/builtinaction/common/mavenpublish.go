@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -15,7 +16,7 @@ import (
 )
 
 const (
-	// ArtifactTypeMavenReleaseBundle is the artifact type of the maven bundle as published by a publish action: the
+	// ArtifactTypeMavenReleaseBundle is the artifact type of the signed maven bundle of a release (maven-bundle-sign): the
 	// build's ArtifactTypeMavenBundle with signatures (.asc, .sigstore.json) and checksums of every file. Release asset.
 	ArtifactTypeMavenReleaseBundle = "maven-release-bundle"
 )
@@ -23,31 +24,34 @@ const (
 // mavenPublishHTTPTimeout is the timeout of a single request to the maven repository.
 const mavenPublishHTTPTimeout = 5 * time.Minute
 
-// MavenBundlesToPublish returns the maven bundles of the module to upload instead of publishing with the build tool:
-// the bundles the build stored, for release versions. nil (publish with the build tool) for snapshots, they need unique
-// (timestamped) versions and version level metadata, and when the build stored no bundle.
-func MavenBundlesToPublish(sdk actionsdk.SDKClient, module string, version string) ([]*actionsdk.Artifact, error) {
-	if mavenrepo.IsSnapshot(version) {
-		_ = sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "snapshot version, publishing with the build tool", Context: map[string]interface{}{"version": version}})
-		return nil, nil
-	}
-
-	bundles, err := sdk.ArtifactListV1(actionsdk.ArtifactListRequest{Query: fmt.Sprintf(`artifact_type == %q && module == %q`, ArtifactTypeMavenBundle, module)})
+// MavenBundles returns the bundles of the artifact type (ArtifactTypeMavenBundle / ArtifactTypeMavenReleaseBundle)
+// stored for the module.
+func MavenBundles(sdk actionsdk.SDKClient, module string, artifactType string) ([]*actionsdk.Artifact, error) {
+	bundles, err := sdk.ArtifactListV1(actionsdk.ArtifactListRequest{Query: fmt.Sprintf(`artifact_type == %q && module == %q`, artifactType, module)})
 	if err != nil {
-		return nil, fmt.Errorf("failed to list maven bundles: %w", err)
-	}
-	if len(bundles) == 0 {
-		_ = sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "no maven bundle found, publishing with the build tool"})
-		return nil, nil
+		return nil, fmt.Errorf("failed to list %s artifacts: %w", artifactType, err)
 	}
 	return bundles, nil
 }
 
-// MavenBundlePublishRequest configures PublishMavenBundles.
-type MavenBundlePublishRequest struct {
-	// Version every publication of the bundles must have.
-	Version    string
-	Repository mavenrepo.Repository
+// readMavenBundle downloads and parses a bundle artifact, it must contain at least one pom.
+func readMavenBundle(sdk actionsdk.SDKClient, artifact *actionsdk.Artifact) (*mavenrepo.Bundle, error) {
+	content, err := sdk.ArtifactDownloadByteArrayV1(actionsdk.ArtifactDownloadByteArrayRequest{ID: artifact.ArtifactID})
+	if err != nil {
+		return nil, fmt.Errorf("failed to retrieve maven bundle %s: %w", artifact.ArtifactID, err)
+	}
+	bundle, err := mavenrepo.ReadBundle(content.Bytes)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read maven bundle %s: %w", artifact.ArtifactID, err)
+	}
+	if len(bundle.Publications()) == 0 {
+		return nil, fmt.Errorf("maven bundle %s contains no pom", artifact.Name)
+	}
+	return bundle, nil
+}
+
+// MavenBundleSignRequest configures SignMavenBundles.
+type MavenBundleSignRequest struct {
 	// GPGPrivateKey is the (base64 encoded) ascii-armored key to sign every file with, no GPG signatures when empty.
 	GPGPrivateKey string
 	GPGPassword   string
@@ -55,26 +59,16 @@ type MavenBundlePublishRequest struct {
 	Sigstore bool
 }
 
-// PublishMavenBundles signs the bundles (GPG / Sigstore, signatures already in a bundle are kept), replaces their
-// checksums, uploads them to the repository and stores each signed bundle as ArtifactTypeMavenReleaseBundle.
-// The publications are uploaded as built, so they match the release attestation and SBOM by digest.
-func PublishMavenBundles(sdk actionsdk.SDKClient, d *actionsdk.ModuleExecutionContextV1Response, bundles []*actionsdk.Artifact, req MavenBundlePublishRequest) error {
-	ctx := context.Background()
-	httpClient := &http.Client{Timeout: mavenPublishHTTPTimeout}
-	if req.Repository.Client == nil {
-		req.Repository.Client = httpClient
-	}
-	logger := func(level string, message string, fields map[string]interface{}) {
-		_ = sdk.LogV1(actionsdk.LogV1Request{Level: level, Message: message, Context: fields})
-	}
-
+// SignMavenBundles signs the release bundles (GPG / Sigstore, signatures already in a bundle are kept), replaces their
+// checksums and stores each as ArtifactTypeMavenReleaseBundle. Bundles with a snapshot publication are skipped.
+func SignMavenBundles(sdk actionsdk.SDKClient, d *actionsdk.ModuleExecutionContextV1Response, bundles []*actionsdk.Artifact, req MavenBundleSignRequest) error {
 	var sigstoreSigner *sigstore.Signer
 	if req.Sigstore {
 		if len(SigstoreJavaEnv(d.Env)) == 0 {
 			_ = sdk.LogV1(actionsdk.LogV1Request{Level: "warn", Message: "no OIDC ID token available, skipping sigstore signing"})
 		} else {
-			tokenCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
-			idToken, err := sigstore.IDToken(tokenCtx, httpClient, d.Env)
+			tokenCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			idToken, err := sigstore.IDToken(tokenCtx, &http.Client{Timeout: 30 * time.Second}, d.Env)
 			cancel()
 			if err != nil {
 				return err
@@ -88,24 +82,14 @@ func PublishMavenBundles(sdk actionsdk.SDKClient, d *actionsdk.ModuleExecutionCo
 	}
 
 	for _, artifact := range bundles {
-		content, err := sdk.ArtifactDownloadByteArrayV1(actionsdk.ArtifactDownloadByteArrayRequest{ID: artifact.ArtifactID})
+		bundle, err := readMavenBundle(sdk, artifact)
 		if err != nil {
-			return fmt.Errorf("failed to retrieve maven bundle %s: %w", artifact.ArtifactID, err)
+			return err
 		}
-		bundle, err := mavenrepo.ReadBundle(content.Bytes)
-		if err != nil {
-			return fmt.Errorf("failed to read maven bundle %s: %w", artifact.ArtifactID, err)
-		}
-
-		// the bundle must be the publication of this version, e.g. not a stale bundle of another build
-		publications := bundle.Publications()
-		if len(publications) == 0 {
-			return fmt.Errorf("maven bundle %s contains no pom", artifact.Name)
-		}
-		for _, publication := range publications {
-			if publication.Version != req.Version {
-				return fmt.Errorf("maven bundle %s contains %s, expected version %s", artifact.Name, publication, req.Version)
-			}
+		// snapshots are never signed, e.g. a manually started release workflow on a branch
+		if slices.ContainsFunc(bundle.Publications(), func(c mavenrepo.Coordinate) bool { return mavenrepo.IsSnapshot(c.Version) }) {
+			_ = sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "maven bundle contains a snapshot, not signing it", Context: map[string]interface{}{"bundle": artifact.Name}})
+			continue
 		}
 
 		if req.GPGPrivateKey != "" {
@@ -127,13 +111,6 @@ func PublishMavenBundles(sdk actionsdk.SDKClient, d *actionsdk.ModuleExecutionCo
 		}
 		bundle.UpdateChecksums()
 
-		_ = sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "uploading maven bundle", Context: map[string]interface{}{"bundle": artifact.Name, "repository": req.Repository.URL, "publications": len(publications)}})
-		result, err := req.Repository.Deploy(ctx, bundle, time.Now(), logger)
-		if err != nil {
-			return fmt.Errorf("failed to publish maven bundle %s: %w", artifact.Name, err)
-		}
-		_ = sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "published maven bundle", Context: map[string]interface{}{"bundle": artifact.Name, "uploaded": len(result.Uploaded), "skipped": len(result.Skipped)}})
-
 		releaseBundle, err := bundle.Zip()
 		if err != nil {
 			return fmt.Errorf("failed to write release bundle of %s: %w", artifact.Name, err)
@@ -149,6 +126,84 @@ func PublishMavenBundles(sdk actionsdk.SDKClient, d *actionsdk.ModuleExecutionCo
 		}
 	}
 
+	return nil
+}
+
+// MavenBundlePublishRequest configures PublishMavenBundles.
+type MavenBundlePublishRequest struct {
+	// Version every publication of the bundles must have.
+	Version    string
+	Repository mavenrepo.Repository
+	// SnapshotAlias is an additional moving snapshot version, e.g. main-SNAPSHOT.
+	SnapshotAlias string
+}
+
+// PublishMavenBundles uploads the bundles to the repository as they are: the signed release bundles
+// (ArtifactTypeMavenReleaseBundle) of a release, the build's bundles of a snapshot, so the publications match the release
+// attestation and SBOM by digest. Snapshots get a unique version and are also published as SnapshotAlias.
+func PublishMavenBundles(sdk actionsdk.SDKClient, bundles []*actionsdk.Artifact, req MavenBundlePublishRequest) error {
+	ctx := context.Background()
+	if req.Repository.Client == nil {
+		req.Repository.Client = &http.Client{Timeout: mavenPublishHTTPTimeout}
+	}
+	logger := func(level string, message string, fields map[string]interface{}) {
+		_ = sdk.LogV1(actionsdk.LogV1Request{Level: level, Message: message, Context: fields})
+	}
+
+	for _, artifact := range bundles {
+		bundle, err := readMavenBundle(sdk, artifact)
+		if err != nil {
+			return err
+		}
+
+		// the bundle must be the publication of this version, e.g. not a stale bundle of another build
+		publications := bundle.Publications()
+		for _, publication := range publications {
+			if publication.Version != req.Version {
+				return fmt.Errorf("maven bundle %s contains %s, expected version %s", artifact.Name, publication, req.Version)
+			}
+		}
+
+		if mavenrepo.IsSnapshot(req.Version) {
+			// alias first, so latest in the metadata is the commit version
+			if req.SnapshotAlias != "" {
+				aliasBundle, retargetErr := bundle.Retarget(req.Version, req.SnapshotAlias)
+				if retargetErr != nil {
+					return fmt.Errorf("failed to create %s snapshot of %s: %w", req.SnapshotAlias, artifact.Name, retargetErr)
+				}
+				if err = deploySnapshot(ctx, sdk, req.Repository, aliasBundle, artifact.Name, req.SnapshotAlias, logger); err != nil {
+					return err
+				}
+			}
+			if err = deploySnapshot(ctx, sdk, req.Repository, bundle, artifact.Name, req.Version, logger); err != nil {
+				return err
+			}
+			continue
+		}
+
+		_ = sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "uploading maven bundle", Context: map[string]interface{}{"bundle": artifact.Name, "repository": req.Repository.URL, "publications": len(publications)}})
+		result, err := req.Repository.Deploy(ctx, bundle, time.Now(), logger)
+		if err != nil {
+			return fmt.Errorf("failed to publish maven bundle %s: %w", artifact.Name, err)
+		}
+		_ = sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "published maven bundle", Context: map[string]interface{}{"bundle": artifact.Name, "uploaded": len(result.Uploaded), "skipped": len(result.Skipped)}})
+	}
+
+	return nil
+}
+
+func deploySnapshot(ctx context.Context, sdk actionsdk.SDKClient, repo mavenrepo.Repository, bundle *mavenrepo.Bundle, name string, version string, logger mavenrepo.Logger) error {
+	if err := repo.ResolveSnapshots(ctx, bundle, time.Now()); err != nil {
+		return fmt.Errorf("failed to resolve snapshot version of %s: %w", name, err)
+	}
+	bundle.UpdateChecksums()
+
+	_ = sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "uploading maven snapshot bundle", Context: map[string]interface{}{"bundle": name, "version": version, "repository": repo.URL}})
+	result, err := repo.Deploy(ctx, bundle, time.Now(), logger)
+	if err != nil {
+		return fmt.Errorf("failed to publish maven bundle %s as %s: %w", name, version, err)
+	}
+	_ = sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "published maven snapshot bundle", Context: map[string]interface{}{"bundle": name, "version": version, "uploaded": len(result.Uploaded)}})
 	return nil
 }
 

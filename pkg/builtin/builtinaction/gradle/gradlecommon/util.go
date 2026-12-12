@@ -20,3 +20,11 @@ func GetVersion(refType string, refName string, shortHash string) string {
 	refName = strings.ReplaceAll(refName, "/", "-")
 	return refName + "-" + shortHash + "-SNAPSHOT"
 }
+
+// GetSnapshotAlias returns the moving branch version (`main-SNAPSHOT`), empty for tags.
+func GetSnapshotAlias(refType string, refName string) string {
+	if refType == "tag" || refName == "" {
+		return ""
+	}
+	return strings.ReplaceAll(refName, "/", "-") + "-SNAPSHOT"
+}

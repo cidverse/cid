@@ -44,7 +44,7 @@ und umgekehrt.
 Die `.provenance.json`-Dateien der einzelnen Binaries werden in diesem Modus nicht veröffentlicht. Befehle zur
 Verifikation (cosign, `gh attestation verify`) stehen unter [Provenance](provenance.md#release-attestation).
 
-Maven-Veröffentlichungen werden von `gradle-publish` / `maven-publish` pro Datei signiert (`.sigstore.json`), siehe
+Maven-Veröffentlichungen werden von `maven-bundle-sign` (Bundles) / `maven-publish` pro Datei signiert (`.sigstore.json`), siehe
 [Provenance: Java-Bibliotheken](provenance.md#java-libraries-maven--gradle).
 
 ## GPG {#gpg}
@@ -62,4 +62,4 @@ gpg --verify linux_amd64.asc linux_amd64
 ```
 
 Maven-Veröffentlichungen nutzen einen eigenen Schlüssel (`MAVEN_GPG_SIGN_PRIVATEKEY`), siehe
-[Java-Actions](../actions/java.md#gradle-publish).
+[Java-Actions](../actions/java.md#maven-bundle-sign).

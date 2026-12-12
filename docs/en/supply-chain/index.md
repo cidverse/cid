@@ -10,7 +10,7 @@ Release workflows produce verifiable artifacts without extra project configurati
 | Checksums | `<asset>.sha256` and `SHA256SUMS` | [Signing](signing.md#checksums) |
 | Keyless signing | one Sigstore-signed release attestation (default on github.com / gitlab.com) | [Signing](signing.md#sigstore-keyless) |
 | GPG signing | `.asc` for every release asset (with `GPG_PRIVATE_KEY`) | [Signing](signing.md#gpg) |
-| Maven publications | bundles signed and published by CID, so published files equal attested files | [Java actions](../actions/java.md#gradle-publish) |
+| Maven publications | bundles signed and published by CID, so published files equal attested files | [Java actions](../actions/java.md#maven-bundle-sign) |
 | Network control | per-step allow lists, egress filter | [Security](../security/index.md) |
 
 ## Release flow
@@ -18,6 +18,7 @@ Release workflows produce verifiable artifacts without extra project configurati
 ```
 build ──► binaries (+ provenance), maven bundles, plugin SBOMs
 package ─► syft-sbom ─► sbom-merge ─► cid-<module>.spdx3.json / .cdx.json
+          maven-bundle-sign ─► signed maven bundles
 publish ─► checksum-artifacts ─► sign-artifacts (GPG)  ─┐
                                └► sigstore-sign (keyless)├─► github-release-publish / gitlab-release-publish
           changelog-generate ────────────────────────────┘

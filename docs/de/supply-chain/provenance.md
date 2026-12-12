@@ -86,8 +86,8 @@ jedem Fall mit der öffentlichen Sigstore-Instanz (Public Good) signiert, nie mi
 
 ## Java-Bibliotheken (Maven / Gradle) {#java-libraries-maven--gradle}
 
-`maven-publish` und `gradle-publish` signieren Releases (git-Tags) auf github.com / gitlab.com schlüssellos mit
-Sigstore (sigstore-java): Jede veröffentlichte Datei bekommt ein Bundle `<file>.sigstore.json` (eine
+`maven-publish`, `maven-bundle-sign` (Bundles) und `gradle publish` signieren Releases (git-Tags) auf github.com /
+gitlab.com schlüssellos mit Sigstore (sigstore-java): Jede veröffentlichte Datei bekommt ein Bundle `<file>.sigstore.json` (eine
 Message-Signatur über die Datei, keine Attestation), das daneben in das Maven-Repository hochgeladen wird.
 Abschaltbar mit `CID_SIGSTORE_SIGN=false`. Snapshots, selbst betriebene Instanzen und Pull Requests werden nicht
 signiert. Die GPG-Signierung (`MAVEN_GPG_SIGN_*`) ist davon unabhängig und wird von Maven Central weiterhin verlangt.
@@ -135,23 +135,32 @@ cosign verify-blob --bundle mylib-1.0.0.jar.sigstore.json \
   lässt sich dann per Digest gegen die Release-Attestation verifizieren
   (`gh attestation verify lib-1.0.0.jar --repo <owner>/<repo>`), **solange die veröffentlichte Datei Byte für Byte mit
   der gebündelten übereinstimmt**. `gradle-publish` veröffentlicht Releases daher aus dem Bundle, siehe
-  [Maven-Bundles veröffentlichen](#publishing-maven-bundles). `maven-publish` und `gradle-publish` für Snapshots oder
+  [Maven-Bundles veröffentlichen](#publishing-maven-bundles). `maven-publish` und `gradle-publish`
   ohne Bundle bauen in ihrem eigenen Job erneut, was nur mit einem reproduzierbaren Build dieselben Bytes ergibt
   (Gradle: `preserveFileTimestamps = false`, `reproducibleFileOrder = true`; Maven: `project.build.outputTimestamp`).
 
 #### Maven-Bundles veröffentlichen {#publishing-maven-bundles}
 
-`gradle-publish` lädt für Releases die `maven-bundle`-Artefakte des Moduls hoch, statt `gradle publish` auszuführen:
+`gradle-publish` lädt die Bundles des Moduls hoch, statt `gradle publish` auszuführen, für Releases das signierte
+`maven-release-bundle` von `maven-bundle-sign`, für Snapshots das `maven-bundle` des Builds:
 
-- **Erkennung**: Release-Versionen werden aus dem Bundle hochgeladen, wenn der Build eines gespeichert hat, alles
-  andere fällt auf `gradle publish` zurück (kein Bundle, Snapshot-Versionen: Sie brauchen eindeutige (mit Zeitstempel
-  versehene) Versionen und Metadaten auf Versionsebene, daher werden sie nicht aus Bundles hochgeladen). `gradle-build`
-  speichert nur das Bundle des Root-Projekts: In
+- **Erkennung**: Versionen werden aus dem Bundle hochgeladen, wenn der Build eines gespeichert hat, sonst fällt CID auf
+  `gradle publish` zurück. `gradle-build` speichert nur das Bundle des Root-Projekts: In
   Multi-Projekt-Builds enthält es die Publikationen aller Subprojekte, Bundles der Subprojekte werden ignoriert.
 - **Vertrag**: Das Bundle ist die Publikation, alles darin wird hochgeladen, nichts sonst. Jede pom darin muss die zu
   veröffentlichende Version haben (veraltete Bundles scheitern).
-- **Signierung**: Jede veröffentlichte Datei (keine Checksumme, Signatur oder `maven-metadata.xml`) bekommt
-  `<file>.asc` (`MAVEN_GPG_SIGN_PRIVATEKEY` / `MAVEN_GPG_SIGN_PASSWORD`) und, für Releases auf github.com / gitlab.com,
+- **Snapshots**: Die Dateien werden in eine eindeutige Snapshot-Version umbenannt (`<version>-<timestamp>-<build number>`,
+  die Build-Nummer folgt der `maven-metadata.xml` auf Versionsebene im Repository, Dateien mit einfachem `-SNAPSHOT`
+  oder eindeutigem Namen werden beide akzeptiert) und bekommen frische Metadaten auf Versionsebene (auch auf
+  Artefaktebene, wenn das Bundle keine hat). Snapshots werden weder signiert noch als Release-Bundle gespeichert.
+  Branch-Snapshots werden zusätzlich als mitlaufende Branch-Version veröffentlicht (`main-SNAPSHOT` neben
+  `main-<hash>-SNAPSHOT`, sofern `MAVEN_VERSION` nicht gesetzt ist): eine Kopie des Bundles mit umgeschriebenen Pfaden
+  und Versionen in poms, Gradle-Modul-Dateien und Metadaten auf Artefaktebene, hochgeladen vor der Commit-Version, damit
+  `latest` in den Metadaten auf Artefaktebene die Commit-Version bleibt. Gradle-Modul-Dateien werden in beiden auf die
+  umbenannten Dateinamen aktualisiert.
+- **Signierung** (Releases): `maven-bundle-sign` (Stage `package`, auch ohne Repository) gibt jeder veröffentlichten
+  Datei (keine Checksumme, Signatur oder `maven-metadata.xml`) `<file>.asc` (`MAVEN_GPG_SIGN_PRIVATEKEY` /
+  `MAVEN_GPG_SIGN_PASSWORD`) und, für Releases auf github.com / gitlab.com,
   `<file>.sigstore.json` (ein Message-Signatur-Bundle wie das von sigstore-java, ein ephemerer Schlüssel und Fulcio-Zertifikat pro Job, ein Rekor-Eintrag pro Datei). Bereits im Bundle
   vorhandene Signaturen bleiben erhalten. Danach wird jede Checksumme (`.md5`, `.sha1`, `.sha256`, `.sha512`) neu
   erzeugt, auch für Signaturen und Metadaten.
@@ -166,6 +175,6 @@ cosign verify-blob --bundle mylib-1.0.0.jar.sigstore.json \
   das Maven Central Portal werden nicht unterstützt.
 - **Release-Asset**: Das signierte Bundle (`<name>.release.bundle.zip`, ein anderer
   Name als das unsignierte Bundle, das die Release-Attestation abdeckt) wird als `maven-release-bundle` / `zip`
-  gespeichert und von `github-release-publish` / `gitlab-release-publish` veröffentlicht.
+  gespeichert, von `gradle-publish` hochgeladen und von `github-release-publish` / `gitlab-release-publish` veröffentlicht.
   Es wird weder erneut signiert noch ist es ein Attestation-Subject, die Dateien darin
   sind es.

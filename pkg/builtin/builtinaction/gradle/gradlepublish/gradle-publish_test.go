@@ -4,6 +4,9 @@ import (
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/common"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/gradle/gradlecommon"
 	"github.com/cidverse/cid/pkg/core/actionsdk"
+	"github.com/cidverse/cid/pkg/core/catalog"
+	"github.com/cidverse/cid/pkg/core/rules"
+	"github.com/cidverse/repoanalyzer/analyzerapi"
 
 	"testing"
 
@@ -70,6 +73,7 @@ func TestGradlePublishReleaseRepository(t *testing.T) {
 	assert.NoError(t, err)
 }
 
+// TestGradlePublishSnapshotRepository: snapshots without a bundle use gradle publish, without the signing key.
 func TestGradlePublishSnapshotRepository(t *testing.T) {
 	sdk := common.TestSetup(t)
 	sdk.On("ModuleExecutionContextV1").Return(gradlecommon.GradleTestData(map[string]string{
@@ -80,9 +84,12 @@ func TestGradlePublishSnapshotRepository(t *testing.T) {
 		"MAVEN_REPO_SNAPSHOT_URL":          "http://localhost:9101/snapshots",
 		"MAVEN_REPO_SNAPSHOT_HEADER_NAME":  "Deploy-Token",
 		"MAVEN_REPO_SNAPSHOT_HEADER_VALUE": "snapshot-token",
+		"MAVEN_GPG_SIGN_PRIVATEKEY":        "key",
+		"MAVEN_GPG_SIGN_PASSWORD":          "password",
 	}, false), nil)
 	sdk.On("FileExistsV1", "/my-project/gradlew").Return(true)
 	sdk.On("FileExistsV1", "/my-project/gradle/wrapper/gradle-wrapper.jar").Return(true)
+	sdk.On("ArtifactListV1", bundleQuery).Return([]*actionsdk.Artifact{}, nil)
 	sdk.On("ExecuteCommandV1", actionsdk.ExecuteCommandV1Request{
 		Command: `java -Dorg.gradle.appname="gradlew" -classpath "/my-project/gradle/wrapper/gradle-wrapper.jar" org.gradle.wrapper.GradleWrapperMain -Pversion="2.0.0-SNAPSHOT" publish --no-daemon --warning-mode=all --console=plain --stacktrace`,
 		WorkDir: "/my-project",
@@ -186,6 +193,7 @@ func TestGradlePublishSigstoreSkipsSnapshots(t *testing.T) {
 	sdk.On("ModuleExecutionContextV1").Return(data, nil)
 	sdk.On("FileExistsV1", "/my-project/gradlew").Return(true)
 	sdk.On("FileExistsV1", "/my-project/gradle/wrapper/gradle-wrapper.jar").Return(true)
+	sdk.On("ArtifactListV1", bundleQuery).Return([]*actionsdk.Artifact{}, nil)
 	sdk.On("ExecuteCommandV1", actionsdk.ExecuteCommandV1Request{
 		Command: `java -Dorg.gradle.appname="gradlew" -classpath "/my-project/gradle/wrapper/gradle-wrapper.jar" org.gradle.wrapper.GradleWrapperMain -Pversion="main-SNAPSHOT" publish --no-daemon --warning-mode=all --console=plain --stacktrace`,
 		WorkDir: "/my-project",
@@ -200,4 +208,18 @@ func TestGradlePublishSigstoreSkipsSnapshots(t *testing.T) {
 	err := action.Execute()
 	assert.NoError(t, err)
 	sdk.AssertNotCalled(t, "FileWriteV1", mock.Anything, mock.Anything)
+}
+
+func TestGradlePublishRule(t *testing.T) {
+	matches := func(bs analyzerapi.ProjectBuildSystem, env map[string]string) bool {
+		ctx := rules.GetModuleRuleContext(env, &analyzerapi.ProjectModule{BuildSystem: bs})
+		rule := Action{}.Metadata().Rules[0]
+		return rules.EvaluateRule(catalog.WorkflowRule{Type: catalog.WorkflowExpressionCEL, Expression: rule.Expression}, ctx)
+	}
+
+	assert.True(t, matches("gradle", map[string]string{"MAVEN_REPO_SNAPSHOT_URL": "https://repo.example.com"}))
+	assert.True(t, matches("gradle", map[string]string{"MAVEN_REPO_RELEASE_URL": "https://repo.example.com"}))
+	assert.False(t, matches("maven", map[string]string{"MAVEN_REPO_URL": "https://repo.example.com"}))
+	// no repository: nothing to publish, maven-bundle-sign signs the bundle of a release
+	assert.False(t, matches("gradle", map[string]string{}))
 }

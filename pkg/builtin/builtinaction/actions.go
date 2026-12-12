@@ -42,6 +42,7 @@ import (
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/rspress/rspressbuild"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/sbom/sbommerge"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/semgrep/semgrepscan"
+	"github.com/cidverse/cid/pkg/builtin/builtinaction/sign/mavenbundlesign"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/sign/signartifacts"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/sign/sigstoresign"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/sonarqube/sonarqubescan"
@@ -89,6 +90,7 @@ func GetActions(sdk actionsdk.SDKClient) map[string]actionsdk.Action {
 		mavenbuild.Action{Sdk: sdk},
 		maventest.Action{Sdk: sdk},
 		mavenpublish.Action{Sdk: sdk},
+		mavenbundlesign.Action{Sdk: sdk},
 		// static sites
 		hugobuild.Action{Sdk: sdk},
 		rspressbuild.Action{Sdk: sdk},

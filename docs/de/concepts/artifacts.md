@@ -46,7 +46,7 @@ Deklariere nur Input-Typen, die ein Erzeuger tatsächlich ausgibt.
 | `checksum` | `sha256` | `checksum-artifacts` |
 | `signature` | `pgp`, `sigstore` | `sign-artifacts`, `sigstore-sign` |
 | `maven-bundle` | `zip` | `gradle-build`, `maven-build` (Maven-Central-Portal-Bundles) |
-| `maven-release-bundle` | `zip` | `gradle-publish` (signiertes Bundle, Release-Asset) |
+| `maven-release-bundle` | `zip` | `maven-bundle-sign` (signiertes Bundle, Release-Asset) |
 | `changelog` | – | `changelog-generate` |
 
 ## Reports in der CI-Oberfläche {#reports-in-the-ci-ui}

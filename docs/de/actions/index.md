@@ -10,7 +10,7 @@ Alle eingebauten Actions. `cid action list` gibt den Katalog der installierten C
 | Seite | Actions |
 | --- | --- |
 | [Go](go.md) | `go-build`, `go-test`, `golangci-lint` |
-| [Java (Gradle, Maven)](java.md) | `gradle-build`, `gradle-test`, `gradle-publish`, `maven-build`, `maven-test`, `maven-publish` |
+| [Java (Gradle, Maven)](java.md) | `gradle-build`, `gradle-test`, `gradle-publish`, `maven-build`, `maven-test`, `maven-publish`, `maven-bundle-sign` |
 | [.NET](dotnet.md) | `dotnet-build`, `dotnet-test` |
 | [Python (Poetry, uv)](python.md) | `poetry-build`, `poetry-test`, `uv-build`, `uv-test` |
 | [JavaScript (npm)](javascript.md) | `npm-build`, `npm-test`, `npm-lint` |
@@ -56,6 +56,7 @@ Alle eingebauten Actions. `cid action list` gibt den Katalog der installierten C
 | `helmfile-lint` | sast | module | lint | Deployment-Typ `helmfile` |
 | `hugo-build` | build | module | build | `hugo` |
 | `maven-build` | build | module | build | `maven` |
+| `maven-bundle-sign` | publish | module | package | Release, `gradle` / `maven` |
 | `maven-publish` | publish | module | publish | `maven` und `MAVEN_REPO_URL` gesetzt |
 | `maven-test` | test | module | test | `maven` |
 | `npm-build` | build | module | build | `npm` |

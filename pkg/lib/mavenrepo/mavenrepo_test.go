@@ -357,3 +357,110 @@ func TestRedirectDropsCredentials(t *testing.T) {
 	_, _, _ = Repository{URL: repo.URL, HeaderName: "Deploy-Token", HeaderValue: "secret"}.get(context.Background(), "same-host")
 	assert.Equal(t, []string{"secret", "secret"}, repoHeaders)
 }
+
+// TestResolveSnapshots: unique versions continue the repository's build number.
+func TestResolveSnapshots(t *testing.T) {
+	repo := &testRepository{files: map[string][]byte{
+		"com/example/lib/1.1.0-SNAPSHOT/maven-metadata.xml": []byte(`<metadata><versioning><snapshot><timestamp>20260101.120000</timestamp><buildNumber>4</buildNumber></snapshot></versioning></metadata>`),
+	}}
+	server := httptest.NewServer(repo)
+	defer server.Close()
+
+	b := &Bundle{files: map[string][]byte{
+		// unique and plain names
+		"com/example/lib/1.1.0-SNAPSHOT/lib-1.1.0-20260101.000000-1.pom":      []byte("<project/>"),
+		"com/example/lib/1.1.0-SNAPSHOT/lib-1.1.0-20260101.000000-1.module":   []byte(`{"files":[{"name":"lib-1.1.0-SNAPSHOT.jar","url":"lib-1.1.0-SNAPSHOT.jar"}]}`),
+		"com/example/lib/1.1.0-SNAPSHOT/lib-1.1.0-20260101.000000-1.pom.sha1": []byte("stale"),
+		"com/example/lib/1.1.0-SNAPSHOT/lib-1.1.0-SNAPSHOT-sources.jar":       []byte("sources"),
+		"com/example/lib/1.1.0-SNAPSHOT/lib-1.1.0-SNAPSHOT.jar":               []byte("jar"),
+		"com/example/lib/1.1.0-SNAPSHOT/lib-1.1.0-SNAPSHOT.jar.asc":           []byte("sig"),
+		"com/example/lib/1.1.0-SNAPSHOT/maven-metadata.xml":                   []byte("<metadata/>"),
+		"com/example/lib/1.1.0-SNAPSHOT/maven-metadata.xml.md5":               []byte("stale"),
+	}}
+	now := time.Date(2026, 12, 12, 10, 11, 12, 0, time.UTC)
+	r := Repository{URL: server.URL + "/repo"}
+	require.NoError(t, r.ResolveSnapshots(context.Background(), b, now))
+
+	dir := "com/example/lib/1.1.0-SNAPSHOT/"
+	assert.Equal(t, []string{
+		"com/example/lib/1.1.0-SNAPSHOT/lib-1.1.0-20261212.101112-5-sources.jar",
+		"com/example/lib/1.1.0-SNAPSHOT/lib-1.1.0-20261212.101112-5.jar",
+		"com/example/lib/1.1.0-SNAPSHOT/lib-1.1.0-20261212.101112-5.module",
+		"com/example/lib/1.1.0-SNAPSHOT/lib-1.1.0-20261212.101112-5.pom",
+		"com/example/lib/1.1.0-SNAPSHOT/maven-metadata.xml",
+		"com/example/lib/maven-metadata.xml",
+	}, b.Paths())
+	assert.Equal(t, []Coordinate{{GroupID: "com.example", ArtifactID: "lib", Version: "1.1.0-SNAPSHOT"}}, b.Publications())
+
+	metadata, _ := b.File(dir + MetadataFileName)
+	out := string(metadata)
+	assert.Contains(t, out, "<version>1.1.0-SNAPSHOT</version>")
+	assert.Contains(t, out, "<timestamp>20261212.101112</timestamp>")
+	assert.Contains(t, out, "<buildNumber>5</buildNumber>")
+	assert.Contains(t, out, "<classifier>sources</classifier>\n        <extension>jar</extension>\n        <value>1.1.0-20261212.101112-5</value>")
+	assert.Contains(t, out, "<extension>module</extension>")
+	assert.Contains(t, out, "<extension>pom</extension>")
+	assert.NotContains(t, out, "jar.asc") // snapshots are not signed
+
+	// module files reference the renamed files
+	module, _ := b.File(dir + "lib-1.1.0-20261212.101112-5.module")
+	assert.Equal(t, `{"files":[{"name":"lib-1.1.0-20261212.101112-5.jar","url":"lib-1.1.0-20261212.101112-5.jar"}]}`, string(module))
+
+	// version level metadata is uploaded as is and first
+	b.UpdateChecksums()
+	_, err := r.Deploy(context.Background(), b, now, nil)
+	require.NoError(t, err)
+	assert.Contains(t, string(repo.files[dir+MetadataFileName]), "<buildNumber>5</buildNumber>")
+	versionIndex, artifactIndex := -1, -1
+	for i, p := range repo.puts {
+		switch p {
+		case dir + MetadataFileName:
+			versionIndex = i
+		case "com/example/lib/" + MetadataFileName:
+			artifactIndex = i
+		}
+	}
+	assert.Less(t, versionIndex, artifactIndex)
+}
+
+// TestRetarget: paths and versions in poms, modules and metadata move to the new version.
+func TestRetarget(t *testing.T) {
+	from, to := "main-abc1234-SNAPSHOT", "main-SNAPSHOT"
+	b := &Bundle{files: map[string][]byte{
+		"com/example/lib/" + from + "/lib-main-abc1234-20260101.000000-1.jar":     []byte("jar"),
+		"com/example/lib/" + from + "/lib-main-abc1234-20260101.000000-1.pom":     []byte("<project><version>" + from + "</version></project>"),
+		"com/example/lib/" + from + "/lib-main-abc1234-20260101.000000-1.pom.asc": []byte("sig"),
+		"com/example/lib/" + from + "/lib-" + from + "-sources.jar":               []byte("sources"),
+		"com/example/lib/" + from + "/lib-main-abc1234-20260101.000000-1.module":  []byte(`{"component":{"version":"` + from + `"},"files":[{"url":"lib-main-abc1234-20260101.000000-1.jar"}]}`),
+		"com/example/lib/" + from + "/maven-metadata.xml":                         []byte("<metadata/>"),
+		"com/example/lib/maven-metadata.xml":                                      []byte("<metadata><versioning><latest>" + from + "</latest></versioning></metadata>"),
+		"com/example/lib/maven-metadata.xml.sha1":                                 []byte("stale"),
+	}}
+
+	out, err := b.Retarget(from, to)
+	require.NoError(t, err)
+	assert.Equal(t, []string{
+		"com/example/lib/main-SNAPSHOT/lib-main-20260101.000000-1.jar",
+		"com/example/lib/main-SNAPSHOT/lib-main-20260101.000000-1.module",
+		"com/example/lib/main-SNAPSHOT/lib-main-20260101.000000-1.pom",
+		"com/example/lib/main-SNAPSHOT/lib-main-SNAPSHOT-sources.jar",
+		"com/example/lib/maven-metadata.xml",
+	}, out.Paths())
+	assert.Equal(t, []Coordinate{{GroupID: "com.example", ArtifactID: "lib", Version: to}}, out.Publications())
+
+	pom, _ := out.File("com/example/lib/main-SNAPSHOT/lib-main-20260101.000000-1.pom")
+	assert.Equal(t, "<project><version>main-SNAPSHOT</version></project>", string(pom))
+	module, _ := out.File("com/example/lib/main-SNAPSHOT/lib-main-20260101.000000-1.module")
+	assert.Equal(t, `{"component":{"version":"main-SNAPSHOT"},"files":[{"url":"lib-main-20260101.000000-1.jar"}]}`, string(module))
+	metadata, _ := out.File("com/example/lib/maven-metadata.xml")
+	assert.Equal(t, "<metadata><versioning><latest>main-SNAPSHOT</latest></versioning></metadata>", string(metadata))
+
+	// the original bundle is unchanged
+	_, ok := b.File("com/example/lib/" + from + "/lib-main-abc1234-20260101.000000-1.pom.asc")
+	assert.True(t, ok)
+
+	// files of other versions are rejected
+	b.Set("com/example/lib/1.0.0/lib-1.0.0.jar", []byte("jar"))
+	_, err = b.Retarget(from, to)
+	assert.ErrorContains(t, err, "not part of version")
+}

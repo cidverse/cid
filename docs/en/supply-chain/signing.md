@@ -43,7 +43,7 @@ The decision is a plan-time rule, so with GPG configured the key never reaches t
 The per-binary `.provenance.json` files are not published in this mode. Verification commands (cosign,
 `gh attestation verify`) are in [Provenance](provenance.md#release-attestation).
 
-Maven publications are signed per file (`.sigstore.json`) by `gradle-publish` / `maven-publish`, see
+Maven publications are signed per file (`.sigstore.json`) by `maven-bundle-sign` (bundles) / `maven-publish`, see
 [Provenance: Java libraries](provenance.md#java-libraries-maven--gradle).
 
 ## GPG
@@ -60,4 +60,4 @@ and stores detached `<file>.asc` signatures, which the release publishers attach
 gpg --verify linux_amd64.asc linux_amd64
 ```
 
-Maven publications use their own key (`MAVEN_GPG_SIGN_PRIVATEKEY`), see [Java actions](../actions/java.md#gradle-publish).
+Maven publications use their own key (`MAVEN_GPG_SIGN_PRIVATEKEY`), see [Java actions](../actions/java.md#maven-bundle-sign).

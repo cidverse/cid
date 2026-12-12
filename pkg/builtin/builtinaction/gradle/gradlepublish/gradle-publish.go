@@ -12,6 +12,9 @@ import (
 
 const URI = "builtin://actions/gradle-publish"
 
+// publishSnapshotAlias also publishes branch snapshots as main-SNAPSHOT.
+const publishSnapshotAlias = true
+
 type Action struct {
 	Sdk actionsdk.SDKClient
 }
@@ -37,6 +40,8 @@ type Config struct {
 	GPGSignPrivateKey                  string `json:"gpg_sign_private_key"             env:"MAVEN_GPG_SIGN_PRIVATEKEY"`
 	GPGSignPassword                    string `json:"gpg_sign_password"                env:"MAVEN_GPG_SIGN_PASSWORD"`
 	GPGSignKeyId                       string `json:"gpg_sign_key_id"                  env:"MAVEN_GPG_SIGN_KEYID"`
+	// SnapshotAlias is only set when the version is not configured
+	SnapshotAlias string `json:"-"`
 }
 
 func (a Action) Metadata() actionsdk.ActionMetadata {
@@ -46,10 +51,12 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 
         **Publication**
 
-        Releases are published from the maven bundle stored by gradle-build (<project>-<version>.bundle.zip in build/distributions, the publications in maven repository layout, e.g. created by publishing to a local file repository and zipping it): cid signs every file, replaces the checksums and uploads it with HTTP PUT requests, so the published files are the ones covered by the release attestation and SBOM.
-        The bundle is the publication: everything in it is published, nothing else. The signed bundle is stored as maven-release-bundle and published as release asset.
+        Artifacts are published from the maven bundle stored by gradle-build (<project>-<version>.bundle.zip in build/distributions, the publications in maven repository layout, e.g. created by publishing to a local file repository and zipping it) with HTTP PUT requests, so the published files are the ones covered by the release attestation and SBOM.
+        The bundle is the publication: everything in it is published, nothing else. Releases publish the bundle signed by maven-bundle-sign (maven-release-bundle).
+        Snapshots are not signed, cid renames their files to a unique snapshot version (<version>-<timestamp>-<build number>) and writes the version level maven-metadata.xml.
+        Branch snapshots are also published as the moving branch version (main-SNAPSHOT next to main-<hash>-SNAPSHOT), unless MAVEN_VERSION is set.
         In multi-project builds only the bundle of the root project is used, it contains the publications of every subproject.
-        Snapshots and projects without a bundle are published with "gradle publish" (the project configures the repository from MAVEN_REPO_URL, MAVEN_REPO_USERNAME / MAVEN_REPO_PASSWORD or MAVEN_REPO_HEADER_NAME / MAVEN_REPO_HEADER_VALUE).
+        Projects without a bundle are published with "gradle publish" (the project configures the repository from MAVEN_REPO_URL, MAVEN_REPO_USERNAME / MAVEN_REPO_PASSWORD or MAVEN_REPO_HEADER_NAME / MAVEN_REPO_HEADER_VALUE).
 
         Username and password are not required when publishing to GitHub Packages (https://maven.pkg.github.com/<owner>/<repository>), the job token (GITHUB_TOKEN) is used. Generated GitHub workflows grant the job packages: write when a repository url points to GitHub Packages.
 
@@ -63,8 +70,8 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 
         **Signing**
 
-        To sign the artifacts, MAVEN_GPG_SIGN_PRIVATEKEY and MAVEN_GPG_SIGN_PASSWORD must be set.
-        Bundles are signed by cid with the signing (sub)key of the private key, signatures already in the bundle are kept. MAVEN_GPG_SIGN_KEYID is only used by gradle publish.
+        To sign the artifacts, MAVEN_GPG_SIGN_PRIVATEKEY and MAVEN_GPG_SIGN_PASSWORD must be set. Snapshots are never signed, gradle publish doesn't get the key for them.
+        Bundles are signed by maven-bundle-sign with the same variables. MAVEN_GPG_SIGN_KEYID is only used by gradle publish.
         You can generate a private key using the gpg command line tools:
 
         gpg --full-generate-key
@@ -79,7 +86,7 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
         **Sigstore**
 
         Releases (git tags) on github.com / gitlab.com are signed keyless with Sigstore using the CI job's OIDC identity, every published file gets a <file>.sigstore.json bundle.
-        Bundles are signed by cid. For gradle publish, cid applies the sigstore-java gradle plugin (dev.sigstore.sign-base) to every project with maven-publish via an init script, projects that apply dev.sigstore.sign themselves keep their own configuration.
+        Bundles are signed by maven-bundle-sign. For gradle publish, cid applies the sigstore-java gradle plugin (dev.sigstore.sign-base) to every project with maven-publish via an init script, projects that apply dev.sigstore.sign themselves keep their own configuration.
         The plugin resolves dev.sigstore:sigstore-java from the project repositories (e.g. mavenCentral()).
         Set CID_SIGSTORE_SIGN=false to disable it, signing records the repository and workflow in the public Rekor transparency log.
         `,
@@ -208,10 +215,6 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 					Type:   common.ArtifactTypeMavenBundle,
 					Format: common.ArtifactFormatZip,
 				},
-			},
-		},
-		Output: actionsdk.ActionOutput{
-			Artifacts: []actionsdk.ActionArtifactType{
 				{
 					Type:   common.ArtifactTypeMavenReleaseBundle,
 					Format: common.ArtifactFormatZip,
@@ -232,6 +235,9 @@ func (a Action) GetConfig(d *actionsdk.ModuleExecutionContextV1Response) (Config
 	// version
 	if cfg.MavenVersion == "" {
 		cfg.MavenVersion = gradlecommon.GetVersion(d.Env["NCI_COMMIT_REF_TYPE"], d.Env["NCI_COMMIT_REF_RELEASE"], d.Env["NCI_COMMIT_HASH_SHORT"])
+		if publishSnapshotAlias {
+			cfg.SnapshotAlias = gradlecommon.GetSnapshotAlias(d.Env["NCI_COMMIT_REF_TYPE"], d.Env["NCI_COMMIT_REF_RELEASE"])
+		}
 	}
 
 	return cfg, nil
@@ -273,15 +279,18 @@ func (a Action) Execute() (err error) {
 	}
 
 	// TODO: run "gradle tasks --all" and check if the "publish" task is available?
+	// snapshots are not signed
 	publishEnv := make(map[string]string)
-	if cfg.GPGSignKeyId != "" {
-		publishEnv["ORG_GRADLE_PROJECT_signingKeyId"] = cfg.GPGSignKeyId
-	}
-	if cfg.GPGSignPrivateKey != "" {
-		publishEnv["ORG_GRADLE_PROJECT_signingKey"] = cfg.GPGSignPrivateKey
-	}
-	if cfg.GPGSignPassword != "" {
-		publishEnv["ORG_GRADLE_PROJECT_signingPassword"] = cfg.GPGSignPassword
+	if !mavenrepo.IsSnapshot(cfg.MavenVersion) {
+		if cfg.GPGSignKeyId != "" {
+			publishEnv["ORG_GRADLE_PROJECT_signingKeyId"] = cfg.GPGSignKeyId
+		}
+		if cfg.GPGSignPrivateKey != "" {
+			publishEnv["ORG_GRADLE_PROJECT_signingKey"] = cfg.GPGSignPrivateKey
+		}
+		if cfg.GPGSignPassword != "" {
+			publishEnv["ORG_GRADLE_PROJECT_signingPassword"] = cfg.GPGSignPassword
+		}
 	}
 
 	// maven repository (project needs to support this)
@@ -313,13 +322,21 @@ func (a Action) Execute() (err error) {
 		return nil
 	}
 
-	// releases: upload the maven bundle of the build as built (signed by cid) instead of building again
-	bundles, err := common.MavenBundlesToPublish(a.Sdk, d.Module.Slug, cfg.MavenVersion)
+	// publish the bundle of the build instead of building again, releases publish the signed bundle
+	bundles, err := common.MavenBundles(a.Sdk, d.Module.Slug, common.ArtifactTypeMavenBundle)
 	if err != nil {
 		return err
 	}
+	if len(bundles) > 0 && !mavenrepo.IsSnapshot(cfg.MavenVersion) {
+		if bundles, err = common.MavenBundles(a.Sdk, d.Module.Slug, common.ArtifactTypeMavenReleaseBundle); err != nil {
+			return err
+		}
+		if len(bundles) == 0 {
+			return fmt.Errorf("no signed maven bundle found, maven-bundle-sign must run before the publication of a release")
+		}
+	}
 	if len(bundles) > 0 {
-		return common.PublishMavenBundles(a.Sdk, d, bundles, common.MavenBundlePublishRequest{
+		return common.PublishMavenBundles(a.Sdk, bundles, common.MavenBundlePublishRequest{
 			Version: cfg.MavenVersion,
 			Repository: mavenrepo.Repository{
 				URL:         repoUrl,
@@ -328,10 +345,12 @@ func (a Action) Execute() (err error) {
 				HeaderName:  repoHeaderName,
 				HeaderValue: repoHeaderValue,
 			},
-			GPGPrivateKey: cfg.GPGSignPrivateKey,
-			GPGPassword:   cfg.GPGSignPassword,
-			Sigstore:      common.SigstoreSignRelease(d.Env),
+			SnapshotAlias: cfg.SnapshotAlias,
 		})
+	}
+	_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "no maven bundle found, publishing with the build tool"})
+	if cfg.SnapshotAlias != "" {
+		_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "no maven bundle, not publishing the snapshot alias", Context: map[string]interface{}{"alias": cfg.SnapshotAlias}})
 	}
 
 	publishEnv["MAVEN_REPO_URL"] = repoUrl

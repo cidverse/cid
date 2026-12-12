@@ -12,7 +12,7 @@ import (
 const metadataTimestampLayout = "20060102150405"
 
 // Metadata is a maven-metadata.xml file: artifact level (versions of an artifact) or group level (maven plugin prefixes).
-// Version level (snapshot) metadata is not supported.
+// Version level (snapshot) metadata is written by ResolveSnapshots.
 type Metadata struct {
 	XMLName      xml.Name    `xml:"metadata"`
 	ModelVersion string      `xml:"modelVersion,attr,omitempty"`
@@ -24,10 +24,12 @@ type Metadata struct {
 }
 
 type Versioning struct {
-	Latest      string    `xml:"latest,omitempty"`
-	Release     string    `xml:"release,omitempty"`
-	Versions    *Versions `xml:"versions,omitempty"`
-	LastUpdated string    `xml:"lastUpdated,omitempty"`
+	Latest           string            `xml:"latest,omitempty"`
+	Release          string            `xml:"release,omitempty"`
+	Versions         *Versions         `xml:"versions,omitempty"`
+	Snapshot         *Snapshot         `xml:"snapshot,omitempty"`
+	LastUpdated      string            `xml:"lastUpdated,omitempty"`
+	SnapshotVersions *SnapshotVersions `xml:"snapshotVersions,omitempty"`
 }
 
 type Versions struct {
@@ -46,7 +48,7 @@ type Plugin struct {
 
 // MergeMetadata merges the metadata of a bundle (local) into the metadata currently in the repository (remote, nil if
 // there is none yet), like maven / gradle do on deploy: versions and plugins are added, latest / release are set to the
-// deployed values and lastUpdated to now.
+// deployed values and lastUpdated to now. Snapshot metadata replaces the remote one.
 func MergeMetadata(remote []byte, local []byte, now time.Time) ([]byte, error) {
 	var localMetadata Metadata
 	if err := xml.Unmarshal(local, &localMetadata); err != nil {
@@ -57,7 +59,7 @@ func MergeMetadata(remote []byte, local []byte, now time.Time) ([]byte, error) {
 	}
 
 	result := localMetadata
-	if len(bytes.TrimSpace(remote)) > 0 {
+	if len(bytes.TrimSpace(remote)) > 0 && !isSnapshotMetadata(localMetadata) {
 		var remoteMetadata Metadata
 		if err := xml.Unmarshal(remote, &remoteMetadata); err != nil {
 			return nil, fmt.Errorf("failed to parse repository metadata: %w", err)

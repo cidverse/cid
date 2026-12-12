@@ -59,15 +59,18 @@ Runs `gradle check` and collects JUnit results, the JaCoCo report and the Checks
 | --- | --- |
 | Stage | publish (main and release) |
 | Runs when | `gradle` and one of `MAVEN_REPO_URL`, `MAVEN_REPO_RELEASE_URL`, `MAVEN_REPO_SNAPSHOT_URL` is set |
-| Input | `maven-bundle/zip` |
-| Output | `maven-release-bundle/zip` |
+| Input | `maven-bundle/zip`, `maven-release-bundle/zip` |
 
-- **Releases with a bundle**: CID signs and uploads the bundle stored by `gradle-build` itself, so the published files
-  are exactly the files covered by the release attestation and SBOM. The signed bundle becomes a release asset.
-  Details: [Provenance: Java libraries](../supply-chain/provenance.md).
-- **Snapshots and projects without a bundle**: `gradle publish`; the project configures its repository from the
+- **Releases with a bundle**: CID uploads the bundle signed by [`maven-bundle-sign`](#maven-bundle-sign) itself, so the
+  published files are exactly the files covered by the release attestation and SBOM. Details:
+  [Provenance: Java libraries](../supply-chain/provenance.md).
+- **Snapshots with a bundle**: CID uploads the bundle unsigned with a unique snapshot version
+  (`<version>-<timestamp>-<build number>`) and writes the version level `maven-metadata.xml`. Branch snapshots are
+  published twice: as the commit version (`main-<hash>-SNAPSHOT`) and as the moving branch version (`main-SNAPSHOT`,
+  a copy with the version rewritten in poms and Gradle module files), unless `MAVEN_VERSION` is set.
+- **Projects without a bundle**: `gradle publish`; the project configures its repository from the
   `MAVEN_REPO_*` variables. CID applies the sigstore-java Gradle plugin to every project with `maven-publish` through
-  an init script, unless the project applies `dev.sigstore.sign` itself.
+  an init script, unless the project applies `dev.sigstore.sign` itself. Snapshots don't get the signing key.
 
 | Variable | Description |
 | --- | --- |
@@ -75,12 +78,29 @@ Runs `gradle check` and collects JUnit results, the JaCoCo report and the Checks
 | `MAVEN_REPO_USERNAME` / `MAVEN_REPO_PASSWORD` | basic auth (secret) |
 | `MAVEN_REPO_HEADER_NAME` / `MAVEN_REPO_HEADER_VALUE` | header auth instead of basic auth, e.g. `Deploy-Token` for GitLab |
 | `MAVEN_REPO_RELEASE_*`, `MAVEN_REPO_SNAPSHOT_*` | same fields per version type, take precedence over `MAVEN_REPO_*` |
-| `MAVEN_GPG_SIGN_PRIVATEKEY` | ASCII-armored private key, base64 encoded (secret) |
+| `MAVEN_GPG_SIGN_PRIVATEKEY` | ASCII-armored private key, base64 encoded (secret), releases with `gradle publish` only |
 | `MAVEN_GPG_SIGN_PASSWORD` | key passphrase (secret) |
 | `MAVEN_GPG_SIGN_KEYID` | key id, only needed for sub keys with `gradle publish` |
-| `CID_SIGSTORE_SIGN` | `false` disables keyless Sigstore signing |
+| `CID_SIGSTORE_SIGN` | `false` disables keyless Sigstore signing with `gradle publish` |
 | `GITHUB_ACTOR` / `GITHUB_TOKEN` | runner-provided job credentials, used for GitHub Packages (`https://maven.pkg.github.com/<owner>/<repo>`) when no username / password / header is set |
 | `MAVEN_VERSION` | version override |
+
+## maven-bundle-sign
+
+| | |
+| --- | --- |
+| Stage | package (release) |
+| Runs when | `gradle` or `maven` |
+| Env | `MAVEN_GPG_SIGN_PRIVATEKEY`, `MAVEN_GPG_SIGN_PASSWORD`, `CID_SIGSTORE_SIGN` |
+| Input | `maven-bundle/zip` |
+| Output | `maven-release-bundle/zip` |
+
+Signs the bundles stored by `gradle-build` / `maven-build`: every published file (no checksum, signature or
+`maven-metadata.xml`) gets `<file>.asc` with `MAVEN_GPG_SIGN_PRIVATEKEY` / `MAVEN_GPG_SIGN_PASSWORD` and, on github.com /
+gitlab.com, `<file>.sigstore.json` keyless (`CID_SIGSTORE_SIGN=false` disables it). Signatures already in the bundle
+are kept, every checksum is regenerated. The signed bundle (`<name>.release.bundle.zip`) is a release asset that
+`gradle-publish` uploads, or that you can upload manually, e.g. to Maven Central. It runs without a repository; without
+a bundle it does nothing, bundles with a snapshot publication are not signed.
 
 Creating a signing key:
 

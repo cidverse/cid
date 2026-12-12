@@ -81,8 +81,8 @@ in every case, never with GitHub's private one.
 
 ## Java libraries (Maven / Gradle)
 
-`maven-publish` and `gradle-publish` sign releases (git tags) on github.com / gitlab.com keyless with Sigstore
-(sigstore-java): every published file gets a `<file>.sigstore.json` bundle (a message signature over the file, not an
+`maven-publish`, `maven-bundle-sign` (bundles) and `gradle publish` sign releases (git tags) on github.com / gitlab.com
+keyless with Sigstore (sigstore-java): every published file gets a `<file>.sigstore.json` bundle (a message signature over the file, not an
 attestation), uploaded to the Maven repository next to it. Opt out with `CID_SIGSTORE_SIGN=false`. Snapshots,
 self-hosted instances and pull requests are not signed. GPG signing (`MAVEN_GPG_SIGN_*`) is independent and still
 required by Maven Central.
@@ -126,22 +126,31 @@ cosign verify-blob --bundle mylib-1.0.0.jar.sigstore.json \
   `<lastUpdated>` build timestamp would never match). A jar downloaded from a Maven repository then verifies against the release attestation by
   digest (`gh attestation verify lib-1.0.0.jar --repo <owner>/<repo>`), **as long as the published file is
   byte-identical to the bundled one**. `gradle-publish` therefore publishes releases from the bundle, see
-  [Publishing maven bundles](#publishing-maven-bundles). `maven-publish`, and `gradle-publish` for snapshots or without a bundle, build
+  [Publishing maven bundles](#publishing-maven-bundles). `maven-publish`, and `gradle-publish` without a bundle, build
   again in their own job, which only produces the same bytes with a reproducible build (Gradle: `preserveFileTimestamps = false`,
   `reproducibleFileOrder = true`; Maven: `project.build.outputTimestamp`).
 
 #### Publishing maven bundles
 
-For releases, `gradle-publish` uploads the module's `maven-bundle` artifacts instead of running `gradle publish`:
+`gradle-publish` uploads the module's bundles instead of running `gradle publish`, for releases the signed
+`maven-release-bundle` of `maven-bundle-sign`, for snapshots the build's `maven-bundle`:
 
-- **Detection**: release versions are uploaded from the bundle when the build stored one, everything else falls back to
-  `gradle publish` (no bundle, snapshot versions: they need unique (timestamped) versions and version level metadata,
-  so they are not uploaded from bundles). `gradle-build` only stores the bundle of the root project: in multi-project builds it
+- **Detection**: versions are uploaded from the bundle when the build stored one, otherwise CID falls back to
+  `gradle publish`. `gradle-build` only stores the bundle of the root project: in multi-project builds it
   contains every subproject's publications, subproject bundles are ignored.
 - **Contract**: the bundle is the publication, everything in it is uploaded, nothing else. Every pom in it must have the
   version being published (stale bundles fail).
-- **Signing**: every published file (no checksum, signature or `maven-metadata.xml`) gets `<file>.asc`
-  (`MAVEN_GPG_SIGN_PRIVATEKEY` / `MAVEN_GPG_SIGN_PASSWORD`) and, for releases on github.com / gitlab.com,
+- **Snapshots**: the files are renamed to a unique snapshot version (`<version>-<timestamp>-<build number>`, the build
+  number follows the repository's version level `maven-metadata.xml`, files with plain `-SNAPSHOT` or unique names are
+  both accepted) and get fresh version level metadata (artifact level metadata too if the bundle has none). Snapshots
+  are not signed and not stored as release bundle. Branch snapshots are also published as the moving branch version
+  (`main-SNAPSHOT` next to `main-<hash>-SNAPSHOT`, unless `MAVEN_VERSION` is set): a copy of the bundle with paths and
+  the version in poms, Gradle module files and artifact level metadata rewritten, uploaded before the commit version
+  so `latest` in the artifact level metadata stays the commit version. Gradle module files are updated to the renamed
+  file names in both.
+- **Signing** (releases): `maven-bundle-sign` (`package` stage, also without a repository) gives every published file
+  (no checksum, signature or `maven-metadata.xml`) `<file>.asc` (`MAVEN_GPG_SIGN_PRIVATEKEY` /
+  `MAVEN_GPG_SIGN_PASSWORD`) and, for releases on github.com / gitlab.com,
   `<file>.sigstore.json` (a message signature bundle like sigstore-java's, one ephemeral key and Fulcio certificate per
   job, one Rekor entry per file). Signatures already in the bundle are kept.
   Then every checksum (`.md5`, `.sha1`, `.sha256`, `.sha512`) is regenerated, for signatures and metadata too.
@@ -154,6 +163,6 @@ For releases, `gradle-publish` uploads the module's `maven-bundle` artifacts ins
   existing signatures are kept, a different file under an existing path fails. Maven Central Portal uploads are not
   supported.
 - **Release asset**: the signed bundle (`<name>.release.bundle.zip`, a different name than the unsigned bundle the
-  release attestation covers) is stored as `maven-release-bundle` / `zip` and published by
+  release attestation covers) is stored as `maven-release-bundle` / `zip`, uploaded by `gradle-publish` and published by
   `github-release-publish` / `gitlab-release-publish`. It is neither signed again nor an
   attestation subject, the files in it are.

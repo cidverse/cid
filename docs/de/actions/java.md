@@ -59,15 +59,20 @@ Führt `gradle check` aus und sammelt JUnit-Ergebnisse, den JaCoCo-Report und de
 | --- | --- |
 | Stage | publish (main und release) |
 | Läuft, wenn | `gradle` und eine von `MAVEN_REPO_URL`, `MAVEN_REPO_RELEASE_URL`, `MAVEN_REPO_SNAPSHOT_URL` gesetzt ist |
-| Input | `maven-bundle/zip` |
-| Output | `maven-release-bundle/zip` |
+| Input | `maven-bundle/zip`, `maven-release-bundle/zip` |
 
-- **Releases mit Bundle**: CID signiert das von `gradle-build` gespeicherte Bundle und lädt es selbst hoch, sodass die
-  veröffentlichten Dateien genau die Dateien sind, die Release-Attestation und SBOM abdecken. Das signierte Bundle wird
-  ein Release-Asset. Details: [Provenance: Java-Bibliotheken](../supply-chain/provenance.md).
-- **Snapshots und Projekte ohne Bundle**: `gradle publish`; das Projekt konfiguriert sein Repository aus den
+- **Releases mit Bundle**: CID lädt das von [`maven-bundle-sign`](#maven-bundle-sign) signierte Bundle selbst hoch,
+  sodass die veröffentlichten Dateien genau die Dateien sind, die Release-Attestation und SBOM abdecken. Details:
+  [Provenance: Java-Bibliotheken](../supply-chain/provenance.md).
+- **Snapshots mit Bundle**: CID lädt das Bundle unsigniert mit einer eindeutigen Snapshot-Version
+  (`<version>-<timestamp>-<build number>`) hoch und schreibt die `maven-metadata.xml` auf Versionsebene.
+  Branch-Snapshots werden zweimal veröffentlicht: als Commit-Version (`main-<hash>-SNAPSHOT`) und als mitlaufende
+  Branch-Version (`main-SNAPSHOT`, eine Kopie mit umgeschriebener Version in poms und Gradle-Modul-Dateien), sofern
+  `MAVEN_VERSION` nicht gesetzt ist.
+- **Projekte ohne Bundle**: `gradle publish`; das Projekt konfiguriert sein Repository aus den
   `MAVEN_REPO_*`-Variablen. CID wendet das Gradle-Plugin sigstore-java über ein Init-Skript auf jedes Projekt mit
-  `maven-publish` an, sofern das Projekt `dev.sigstore.sign` nicht selbst anwendet.
+  `maven-publish` an, sofern das Projekt `dev.sigstore.sign` nicht selbst anwendet. Snapshots bekommen den
+  Signaturschlüssel nicht.
 
 | Variable | Beschreibung |
 | --- | --- |
@@ -75,12 +80,30 @@ Führt `gradle check` aus und sammelt JUnit-Ergebnisse, den JaCoCo-Report und de
 | `MAVEN_REPO_USERNAME` / `MAVEN_REPO_PASSWORD` | Basic Auth (Secret) |
 | `MAVEN_REPO_HEADER_NAME` / `MAVEN_REPO_HEADER_VALUE` | Header-Auth statt Basic Auth, z. B. `Deploy-Token` für GitLab |
 | `MAVEN_REPO_RELEASE_*`, `MAVEN_REPO_SNAPSHOT_*` | dieselben Felder pro Versionstyp, haben Vorrang vor `MAVEN_REPO_*` |
-| `MAVEN_GPG_SIGN_PRIVATEKEY` | ASCII-armored Private Key, base64-kodiert (Secret) |
+| `MAVEN_GPG_SIGN_PRIVATEKEY` | ASCII-armored Private Key, base64-kodiert (Secret), nur für Releases mit `gradle publish` |
 | `MAVEN_GPG_SIGN_PASSWORD` | Passphrase des Schlüssels (Secret) |
 | `MAVEN_GPG_SIGN_KEYID` | Key-ID, nur für Unterschlüssel mit `gradle publish` nötig |
-| `CID_SIGSTORE_SIGN` | `false` schaltet die schlüssellose Sigstore-Signierung ab |
+| `CID_SIGSTORE_SIGN` | `false` schaltet die schlüssellose Sigstore-Signierung mit `gradle publish` ab |
 | `GITHUB_ACTOR` / `GITHUB_TOKEN` | vom Runner bereitgestellte Job-Zugangsdaten, genutzt für GitHub Packages (`https://maven.pkg.github.com/<owner>/<repo>`), wenn weder Benutzer / Passwort noch Header gesetzt sind |
 | `MAVEN_VERSION` | Überschreibung der Version |
+
+## maven-bundle-sign {#maven-bundle-sign}
+
+| | |
+| --- | --- |
+| Stage | package (release) |
+| Läuft, wenn | `gradle` oder `maven` |
+| Env | `MAVEN_GPG_SIGN_PRIVATEKEY`, `MAVEN_GPG_SIGN_PASSWORD`, `CID_SIGSTORE_SIGN` |
+| Input | `maven-bundle/zip` |
+| Output | `maven-release-bundle/zip` |
+
+Signiert die von `gradle-build` / `maven-build` gespeicherten Bundles: Jede veröffentlichte Datei (keine Checksumme,
+Signatur oder `maven-metadata.xml`) bekommt `<file>.asc` mit `MAVEN_GPG_SIGN_PRIVATEKEY` / `MAVEN_GPG_SIGN_PASSWORD`
+und, auf github.com / gitlab.com, schlüssellos `<file>.sigstore.json` (`CID_SIGSTORE_SIGN=false` schaltet das ab).
+Bereits im Bundle vorhandene Signaturen bleiben erhalten, jede Checksumme wird neu erzeugt. Das signierte Bundle
+(`<name>.release.bundle.zip`) ist ein Release-Asset, das `gradle-publish` hochlädt oder das du manuell hochladen
+kannst, z. B. nach Maven Central. Die Action läuft auch ohne Repository; ohne Bundle tut sie nichts, Bundles mit einer
+Snapshot-Publikation werden nicht signiert.
 
 Einen Signierschlüssel erstellen:
 

@@ -68,6 +68,8 @@ func (r Repository) Deploy(ctx context.Context, b *Bundle, now time.Time, log Lo
 		}
 	}
 	slices.SortStableFunc(files, func(a, b string) int { return deployRank(a) - deployRank(b) })
+	// version level metadata first
+	slices.SortStableFunc(metadata, func(a, b string) int { return strings.Count(b, "/") - strings.Count(a, "/") })
 
 	for _, p := range files {
 		content, _ := b.File(p)
