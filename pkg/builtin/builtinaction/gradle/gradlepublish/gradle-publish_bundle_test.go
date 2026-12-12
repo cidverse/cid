@@ -79,8 +79,6 @@ func TestGradlePublishBundle(t *testing.T) {
 		"MAVEN_REPO_RELEASE_HEADER_NAME":  "Deploy-Token",
 		"MAVEN_REPO_RELEASE_HEADER_VALUE": "release-token",
 	}, false), nil)
-	sdk.On("FileExistsV1", "/my-project/gradlew").Return(true)
-	sdk.On("FileExistsV1", "/my-project/gradle/wrapper/gradle-wrapper.jar").Return(true)
 	sdk.On("ArtifactListV1", bundleQuery).Return([]*actionsdk.Artifact{
 		{ArtifactID: "my-module|maven-bundle|lib-1.0.0.bundle.zip", Module: "my-module", Name: "lib-1.0.0.bundle.zip", Type: common.ArtifactTypeMavenBundle, Format: common.ArtifactFormatZip},
 	}, nil)
@@ -115,8 +113,6 @@ func TestGradlePublishBundleUnsigned(t *testing.T) {
 		"WRAPPER_VERIFICATION": "false",
 		"MAVEN_REPO_URL":       "http://localhost:9100/test",
 	}, false), nil)
-	sdk.On("FileExistsV1", "/my-project/gradlew").Return(true)
-	sdk.On("FileExistsV1", "/my-project/gradle/wrapper/gradle-wrapper.jar").Return(true)
 	sdk.On("ArtifactListV1", bundleQuery).Return([]*actionsdk.Artifact{
 		{ArtifactID: "my-module|maven-bundle|lib-1.0.0.bundle.zip", Module: "my-module", Name: "lib-1.0.0.bundle.zip", Type: common.ArtifactTypeMavenBundle, Format: common.ArtifactFormatZip},
 	}, nil)
@@ -134,8 +130,6 @@ func TestGradlePublishBundleVersionMismatch(t *testing.T) {
 		"WRAPPER_VERIFICATION": "false",
 		"MAVEN_REPO_URL":       "http://localhost:9100/test",
 	}, false), nil)
-	sdk.On("FileExistsV1", "/my-project/gradlew").Return(true)
-	sdk.On("FileExistsV1", "/my-project/gradle/wrapper/gradle-wrapper.jar").Return(true)
 	sdk.On("ArtifactListV1", bundleQuery).Return([]*actionsdk.Artifact{
 		{ArtifactID: "my-module|maven-bundle|lib-0.9.0.bundle.zip", Module: "my-module", Name: "lib-0.9.0.bundle.zip", Type: common.ArtifactTypeMavenBundle, Format: common.ArtifactFormatZip},
 	}, nil)
@@ -163,8 +157,6 @@ func TestGradlePublishBundleSnapshot(t *testing.T) {
 		"MAVEN_GPG_SIGN_PRIVATEKEY":        "not-a-key",
 		"MAVEN_GPG_SIGN_PASSWORD":          "password",
 	}, false), nil)
-	sdk.On("FileExistsV1", "/my-project/gradlew").Return(true)
-	sdk.On("FileExistsV1", "/my-project/gradle/wrapper/gradle-wrapper.jar").Return(true)
 	sdk.On("ArtifactListV1", bundleQuery).Return([]*actionsdk.Artifact{
 		{ArtifactID: "my-module|maven-bundle|lib.bundle.zip", Module: "my-module", Name: "lib.bundle.zip", Type: common.ArtifactTypeMavenBundle, Format: common.ArtifactFormatZip},
 	}, nil)
@@ -206,8 +198,6 @@ func TestGradlePublishBundleSnapshotAlias(t *testing.T) {
 	data.Env["NCI_COMMIT_REF_RELEASE"] = "main"
 	data.Env["NCI_COMMIT_HASH_SHORT"] = "abc1234"
 	sdk.On("ModuleExecutionContextV1").Return(data, nil)
-	sdk.On("FileExistsV1", "/my-project/gradlew").Return(true)
-	sdk.On("FileExistsV1", "/my-project/gradle/wrapper/gradle-wrapper.jar").Return(true)
 	sdk.On("ArtifactListV1", bundleQuery).Return([]*actionsdk.Artifact{
 		{ArtifactID: "my-module|maven-bundle|lib.bundle.zip", Module: "my-module", Name: "lib.bundle.zip", Type: common.ArtifactTypeMavenBundle, Format: common.ArtifactFormatZip},
 	}, nil)

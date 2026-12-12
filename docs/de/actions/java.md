@@ -64,6 +64,12 @@ Führt `gradle check` aus und sammelt JUnit-Ergebnisse, den JaCoCo-Report und de
 - **Releases mit Bundle**: CID lädt das von [`maven-bundle-sign`](#maven-bundle-sign) signierte Bundle selbst hoch,
   sodass die veröffentlichten Dateien genau die Dateien sind, die Release-Attestation und SBOM abdecken. Details:
   [Provenance: Java-Bibliotheken](../supply-chain/provenance.md).
+- **Maven Central**: Mit `MAVEN_REPO_RELEASE_URL=https://central.sonatype.com` und einem Portal-User-Token als
+  `MAVEN_REPO_RELEASE_USERNAME` / `MAVEN_REPO_RELEASE_PASSWORD` lädt CID das signierte Bundle als ein Deployment ins
+  Portal hoch und wartet auf die Validierung; danach veröffentlichst du es in der Portal-Oberfläche (oder setzt
+  `MAVEN_CENTRAL_PUBLISHING_TYPE=AUTOMATIC`). Braucht `MAVEN_GPG_SIGN_PRIVATEKEY` (Central verlangt GPG-Signaturen).
+  Snapshots: `MAVEN_REPO_SNAPSHOT_URL=https://central.sonatype.com/repository/maven-snapshots/` (Snapshots für den
+  Namespace aktiviert); eine Portal-URL ohne `/repository/` überspringt Snapshots.
 - **Snapshots mit Bundle**: CID lädt das Bundle unsigniert mit einer eindeutigen Snapshot-Version
   (`<version>-<timestamp>-<build number>`) hoch und schreibt die `maven-metadata.xml` auf Versionsebene.
   Branch-Snapshots werden zweimal veröffentlicht: als Commit-Version (`main-<hash>-SNAPSHOT`) und als mitlaufende
@@ -83,6 +89,7 @@ Führt `gradle check` aus und sammelt JUnit-Ergebnisse, den JaCoCo-Report und de
 | `MAVEN_GPG_SIGN_PRIVATEKEY` | ASCII-armored Private Key, base64-kodiert (Secret), nur für Releases mit `gradle publish` |
 | `MAVEN_GPG_SIGN_PASSWORD` | Passphrase des Schlüssels (Secret) |
 | `MAVEN_GPG_SIGN_KEYID` | Key-ID, nur für Unterschlüssel mit `gradle publish` nötig |
+| `MAVEN_CENTRAL_PUBLISHING_TYPE` | `USER_MANAGED` (Standard, Veröffentlichung in der Portal-Oberfläche) oder `AUTOMATIC`, nur Maven Central Portal |
 | `CID_SIGSTORE_SIGN` | `false` schaltet die schlüssellose Sigstore-Signierung mit `gradle publish` ab |
 | `GITHUB_ACTOR` / `GITHUB_TOKEN` | vom Runner bereitgestellte Job-Zugangsdaten, genutzt für GitHub Packages (`https://maven.pkg.github.com/<owner>/<repo>`), wenn weder Benutzer / Passwort noch Header gesetzt sind |
 | `MAVEN_VERSION` | Überschreibung der Version |

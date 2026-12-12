@@ -114,8 +114,6 @@ func TestGradlePublishNoRepoConfigured(t *testing.T) {
 		"MAVEN_VERSION":          "2.0.0-SNAPSHOT",
 		"MAVEN_REPO_RELEASE_URL": "http://localhost:9101/releases",
 	}, false), nil)
-	sdk.On("FileExistsV1", "/my-project/gradlew").Return(true)
-	sdk.On("FileExistsV1", "/my-project/gradle/wrapper/gradle-wrapper.jar").Return(true)
 
 	action := Action{Sdk: sdk}
 	err := action.Execute()
@@ -222,4 +220,43 @@ func TestGradlePublishRule(t *testing.T) {
 	assert.False(t, matches("maven", map[string]string{"MAVEN_REPO_URL": "https://repo.example.com"}))
 	// no repository: nothing to publish, maven-bundle-sign signs the bundle of a release
 	assert.False(t, matches("gradle", map[string]string{}))
+}
+
+func TestGradlePublishCentralPortalSkipsSnapshots(t *testing.T) {
+	sdk := common.TestSetup(t)
+	sdk.On("ModuleExecutionContextV1").Return(gradlecommon.GradleTestData(map[string]string{
+		"WRAPPER_VERIFICATION": "false",
+		"MAVEN_VERSION":        "main-SNAPSHOT",
+		"MAVEN_REPO_URL":       "https://central.sonatype.com",
+	}, false), nil)
+
+	err := Action{Sdk: sdk}.Execute()
+	assert.NoError(t, err)
+	sdk.AssertNotCalled(t, "ArtifactListV1", mock.Anything)
+	sdk.AssertNotCalled(t, "ExecuteCommandV1", mock.Anything)
+}
+
+func TestGradlePublishCentralPortalRequiresBundle(t *testing.T) {
+	sdk := common.TestSetup(t)
+	sdk.On("ModuleExecutionContextV1").Return(gradlecommon.GradleTestData(map[string]string{
+		"WRAPPER_VERIFICATION":   "false",
+		"MAVEN_REPO_RELEASE_URL": "https://central.sonatype.com",
+	}, false), nil)
+	sdk.On("ArtifactListV1", bundleQuery).Return([]*actionsdk.Artifact{}, nil)
+
+	err := Action{Sdk: sdk}.Execute()
+	assert.ErrorContains(t, err, "the maven central portal needs the bundle")
+	sdk.AssertNotCalled(t, "ExecuteCommandV1", mock.Anything)
+}
+
+func TestGradlePublishCentralPortalInvalidPublishingType(t *testing.T) {
+	sdk := common.TestSetup(t)
+	sdk.On("ModuleExecutionContextV1").Return(gradlecommon.GradleTestData(map[string]string{
+		"WRAPPER_VERIFICATION":          "false",
+		"MAVEN_REPO_RELEASE_URL":        "https://central.sonatype.com",
+		"MAVEN_CENTRAL_PUBLISHING_TYPE": "manual",
+	}, false), nil)
+
+	err := Action{Sdk: sdk}.Execute()
+	assert.ErrorContains(t, err, "invalid MAVEN_CENTRAL_PUBLISHING_TYPE")
 }

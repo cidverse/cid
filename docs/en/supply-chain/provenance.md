@@ -160,8 +160,14 @@ cosign verify-blob --bundle mylib-1.0.0.jar.sigstore.json \
   added, `latest` / `release` set, `lastUpdated` now) with fresh checksums; metadata that exists but can't be read
   (status other than 200 / 404 / 410) fails the deploy instead of being replaced. A rejected `.sha256` / `.sha512`
   upload only warns (like gradle, older repositories refuse them). Reruns are safe: identical files are skipped,
-  existing signatures are kept, a different file under an existing path fails. Maven Central Portal uploads are not
-  supported.
+  existing signatures are kept, a different file under an existing path fails.
+- **Maven Central Portal** (release repository url on `central.sonatype.com`, not `/repository/...`): the signed bundle
+  without repository metadata is uploaded as one deployment with the Portal publisher API (Portal user token as
+  username / password, sent as bearer token). Every published file needs an `.asc` signature. CID waits until the
+  Portal validated it (up to 15 minutes, a failed validation fails the job with the Portal's errors) and the deployment
+  is then published in the Portal UI (`MAVEN_CENTRAL_PUBLISHING_TYPE=USER_MANAGED`, default), or the Portal publishes
+  it right away (`AUTOMATIC`). Snapshots go to `https://central.sonatype.com/repository/maven-snapshots/` like any
+  other repository.
 - **Release asset**: the signed bundle (`<name>.release.bundle.zip`, a different name than the unsigned bundle the
   release attestation covers) is stored as `maven-release-bundle` / `zip`, uploaded by `gradle-publish` and published by
   `github-release-publish` / `gitlab-release-publish`. It is neither signed again nor an

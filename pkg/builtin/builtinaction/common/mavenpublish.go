@@ -16,16 +16,14 @@ import (
 )
 
 const (
-	// ArtifactTypeMavenReleaseBundle is the artifact type of the signed maven bundle of a release (maven-bundle-sign): the
-	// build's ArtifactTypeMavenBundle with signatures (.asc, .sigstore.json) and checksums of every file. Release asset.
+	// ArtifactTypeMavenReleaseBundle is the signed maven bundle of a release (maven-bundle-sign), a release asset.
 	ArtifactTypeMavenReleaseBundle = "maven-release-bundle"
 )
 
 // mavenPublishHTTPTimeout is the timeout of a single request to the maven repository.
 const mavenPublishHTTPTimeout = 5 * time.Minute
 
-// MavenBundles returns the bundles of the artifact type (ArtifactTypeMavenBundle / ArtifactTypeMavenReleaseBundle)
-// stored for the module.
+// MavenBundles returns the module's bundles of the artifact type (maven-bundle / maven-release-bundle).
 func MavenBundles(sdk actionsdk.SDKClient, module string, artifactType string) ([]*actionsdk.Artifact, error) {
 	bundles, err := sdk.ArtifactListV1(actionsdk.ArtifactListRequest{Query: fmt.Sprintf(`artifact_type == %q && module == %q`, artifactType, module)})
 	if err != nil {
@@ -59,8 +57,7 @@ type MavenBundleSignRequest struct {
 	Sigstore bool
 }
 
-// SignMavenBundles signs the release bundles (GPG / Sigstore, signatures already in a bundle are kept), replaces their
-// checksums and stores each as ArtifactTypeMavenReleaseBundle. Bundles with a snapshot publication are skipped.
+// SignMavenBundles signs (GPG / Sigstore) and checksums release bundles and stores them as maven-release-bundle, snapshots are skipped.
 func SignMavenBundles(sdk actionsdk.SDKClient, d *actionsdk.ModuleExecutionContextV1Response, bundles []*actionsdk.Artifact, req MavenBundleSignRequest) error {
 	var sigstoreSigner *sigstore.Signer
 	if req.Sigstore {
@@ -136,11 +133,11 @@ type MavenBundlePublishRequest struct {
 	Repository mavenrepo.Repository
 	// SnapshotAlias is an additional moving snapshot version, e.g. main-SNAPSHOT.
 	SnapshotAlias string
+	// CentralPublishingType of releases uploaded to the Maven Central Portal (mavenrepo.IsCentralPortal), USER_MANAGED when empty.
+	CentralPublishingType string
 }
 
-// PublishMavenBundles uploads the bundles to the repository as they are: the signed release bundles
-// (ArtifactTypeMavenReleaseBundle) of a release, the build's bundles of a snapshot, so the publications match the release
-// attestation and SBOM by digest. Snapshots get a unique version and are also published as SnapshotAlias.
+// PublishMavenBundles uploads the bundles as they are (signed release bundles, snapshot bundles with a unique version).
 func PublishMavenBundles(sdk actionsdk.SDKClient, bundles []*actionsdk.Artifact, req MavenBundlePublishRequest) error {
 	ctx := context.Background()
 	if req.Repository.Client == nil {
@@ -181,6 +178,13 @@ func PublishMavenBundles(sdk actionsdk.SDKClient, bundles []*actionsdk.Artifact,
 			continue
 		}
 
+		if mavenrepo.IsCentralPortal(req.Repository.URL) {
+			if err = publishCentral(ctx, sdk, req, bundle, artifact.Name, logger); err != nil {
+				return err
+			}
+			continue
+		}
+
 		_ = sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "uploading maven bundle", Context: map[string]interface{}{"bundle": artifact.Name, "repository": req.Repository.URL, "publications": len(publications)}})
 		result, err := req.Repository.Deploy(ctx, bundle, time.Now(), logger)
 		if err != nil {
@@ -189,6 +193,33 @@ func PublishMavenBundles(sdk actionsdk.SDKClient, bundles []*actionsdk.Artifact,
 		_ = sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "published maven bundle", Context: map[string]interface{}{"bundle": artifact.Name, "uploaded": len(result.Uploaded), "skipped": len(result.Skipped)}})
 	}
 
+	return nil
+}
+
+// publishCentral uploads a signed release bundle to the Maven Central Portal and waits for its validation.
+func publishCentral(ctx context.Context, sdk actionsdk.SDKClient, req MavenBundlePublishRequest, bundle *mavenrepo.Bundle, name string, logger mavenrepo.Logger) error {
+	if err := mavenrepo.CheckCentralSignatures(bundle); err != nil {
+		return err
+	}
+	publishingType := req.CentralPublishingType
+	if publishingType == "" {
+		publishingType = mavenrepo.CentralPublishingUserManaged
+	}
+	portal := mavenrepo.CentralPortal{
+		URL:      req.Repository.URL,
+		Username: req.Repository.Username,
+		Password: req.Repository.Password,
+		Client:   req.Repository.Client,
+	}
+	deployment, err := portal.Publish(ctx, name, bundle, publishingType, logger)
+	if err != nil {
+		return err
+	}
+	if publishingType == mavenrepo.CentralPublishingUserManaged {
+		_ = sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "maven central deployment validated, publish it in the maven central portal", Context: map[string]interface{}{"bundle": name, "deployment": deployment.ID, "url": mavenrepo.CentralDeploymentsURL, "purls": deployment.PURLs}})
+	} else {
+		_ = sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "maven central deployment is being published", Context: map[string]interface{}{"bundle": name, "deployment": deployment.ID, "purls": deployment.PURLs}})
+	}
 	return nil
 }
 

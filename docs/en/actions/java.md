@@ -64,6 +64,12 @@ Runs `gradle check` and collects JUnit results, the JaCoCo report and the Checks
 - **Releases with a bundle**: CID uploads the bundle signed by [`maven-bundle-sign`](#maven-bundle-sign) itself, so the
   published files are exactly the files covered by the release attestation and SBOM. Details:
   [Provenance: Java libraries](../supply-chain/provenance.md).
+- **Maven Central**: with `MAVEN_REPO_RELEASE_URL=https://central.sonatype.com` and a Portal user token as
+  `MAVEN_REPO_RELEASE_USERNAME` / `MAVEN_REPO_RELEASE_PASSWORD`, CID uploads the signed bundle as one Portal deployment
+  and waits for its validation; you then publish it in the Portal UI (or set `MAVEN_CENTRAL_PUBLISHING_TYPE=AUTOMATIC`).
+  Needs `MAVEN_GPG_SIGN_PRIVATEKEY` (Central requires GPG signatures). Snapshots:
+  `MAVEN_REPO_SNAPSHOT_URL=https://central.sonatype.com/repository/maven-snapshots/` (snapshots enabled for the
+  namespace); a Portal url without `/repository/` skips snapshots.
 - **Snapshots with a bundle**: CID uploads the bundle unsigned with a unique snapshot version
   (`<version>-<timestamp>-<build number>`) and writes the version level `maven-metadata.xml`. Branch snapshots are
   published twice: as the commit version (`main-<hash>-SNAPSHOT`) and as the moving branch version (`main-SNAPSHOT`,
@@ -81,6 +87,7 @@ Runs `gradle check` and collects JUnit results, the JaCoCo report and the Checks
 | `MAVEN_GPG_SIGN_PRIVATEKEY` | ASCII-armored private key, base64 encoded (secret), releases with `gradle publish` only |
 | `MAVEN_GPG_SIGN_PASSWORD` | key passphrase (secret) |
 | `MAVEN_GPG_SIGN_KEYID` | key id, only needed for sub keys with `gradle publish` |
+| `MAVEN_CENTRAL_PUBLISHING_TYPE` | `USER_MANAGED` (default, publish in the Portal UI) or `AUTOMATIC`, Maven Central Portal only |
 | `CID_SIGSTORE_SIGN` | `false` disables keyless Sigstore signing with `gradle publish` |
 | `GITHUB_ACTOR` / `GITHUB_TOKEN` | runner-provided job credentials, used for GitHub Packages (`https://maven.pkg.github.com/<owner>/<repo>`) when no username / password / header is set |
 | `MAVEN_VERSION` | version override |

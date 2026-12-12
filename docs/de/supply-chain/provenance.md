@@ -171,8 +171,15 @@ cosign verify-blob --bundle mylib-1.0.0.jar.sigstore.json \
   Checksummen; Metadaten, die existieren, aber nicht gelesen werden können (Status außer 200 / 404 / 410), lassen das
   Deployment scheitern, statt ersetzt zu werden. Ein abgelehnter Upload von `.sha256` / `.sha512` erzeugt nur eine
   Warnung (wie bei Gradle lehnen ältere Repositorys sie ab). Erneute Läufe sind sicher: Identische Dateien werden
-  übersprungen, vorhandene Signaturen bleiben, eine andere Datei unter einem vorhandenen Pfad scheitert. Uploads in
-  das Maven Central Portal werden nicht unterstützt.
+  übersprungen, vorhandene Signaturen bleiben, eine andere Datei unter einem vorhandenen Pfad scheitert.
+- **Maven Central Portal** (Release-Repository-URL auf `central.sonatype.com`, nicht `/repository/...`): Das signierte
+  Bundle ohne Repository-Metadaten wird als ein Deployment über die Publisher-API des Portals hochgeladen
+  (Portal-User-Token als Benutzername / Passwort, gesendet als Bearer-Token). Jede veröffentlichte Datei braucht eine
+  `.asc`-Signatur. CID wartet, bis das Portal das Deployment validiert hat (bis zu 15 Minuten, eine fehlgeschlagene
+  Validierung lässt den Job mit den Fehlern des Portals scheitern); danach wird es in der Portal-Oberfläche
+  veröffentlicht (`MAVEN_CENTRAL_PUBLISHING_TYPE=USER_MANAGED`, Standard), oder das Portal veröffentlicht es sofort
+  (`AUTOMATIC`). Snapshots gehen wie bei jedem anderen Repository nach
+  `https://central.sonatype.com/repository/maven-snapshots/`.
 - **Release-Asset**: Das signierte Bundle (`<name>.release.bundle.zip`, ein anderer
   Name als das unsignierte Bundle, das die Release-Attestation abdeckt) wird als `maven-release-bundle` / `zip`
   gespeichert, von `gradle-publish` hochgeladen und von `github-release-publish` / `gitlab-release-publish` veröffentlicht.

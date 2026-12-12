@@ -2,12 +2,15 @@ package gradlepublish
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/common"
 	"github.com/cidverse/cid/pkg/builtin/builtinaction/gradle/gradlecommon"
 	"github.com/cidverse/cid/pkg/core/actionsdk"
 	"github.com/cidverse/cid/pkg/lib/mavenrepo"
+	"github.com/cidverse/cid/pkg/util"
 )
 
 const URI = "builtin://actions/gradle-publish"
@@ -40,6 +43,7 @@ type Config struct {
 	GPGSignPrivateKey                  string `json:"gpg_sign_private_key"             env:"MAVEN_GPG_SIGN_PRIVATEKEY"`
 	GPGSignPassword                    string `json:"gpg_sign_password"                env:"MAVEN_GPG_SIGN_PASSWORD"`
 	GPGSignKeyId                       string `json:"gpg_sign_key_id"                  env:"MAVEN_GPG_SIGN_KEYID"`
+	CentralPublishingType              string `json:"central_publishing_type"          env:"MAVEN_CENTRAL_PUBLISHING_TYPE"`
 	// SnapshotAlias is only set when the version is not configured
 	SnapshotAlias string `json:"-"`
 }
@@ -61,6 +65,12 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
         Username and password are not required when publishing to GitHub Packages (https://maven.pkg.github.com/<owner>/<repository>), the job token (GITHUB_TOKEN) is used. Generated GitHub workflows grant the job packages: write when a repository url points to GitHub Packages.
 
         Repositories that authenticate via HTTP header instead of username/password (e.g. a GitLab package registry) can be configured using MAVEN_REPO_HEADER_NAME and MAVEN_REPO_HEADER_VALUE instead of MAVEN_REPO_USERNAME and MAVEN_REPO_PASSWORD.
+
+        **Maven Central**
+
+        Releases for the Maven Central Portal (a repository url on central.sonatype.com, e.g. MAVEN_REPO_RELEASE_URL=https://central.sonatype.com) are uploaded as one deployment with the Portal publisher API, using a Portal user token as username and password.
+        The action waits for the validation, then the deployment is published manually in the Portal UI (MAVEN_CENTRAL_PUBLISHING_TYPE=USER_MANAGED, default) or automatically (AUTOMATIC). Every file must have a GPG signature.
+        Snapshots use the Portal's snapshot repository, e.g. MAVEN_REPO_SNAPSHOT_URL=https://central.sonatype.com/repository/maven-snapshots/.
 
         **Release and snapshot repositories**
 
@@ -196,6 +206,10 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 					Secret:      true,
 				},
 				{
+					Name:        "MAVEN_CENTRAL_PUBLISHING_TYPE",
+					Description: "USER_MANAGED (default, publish manually in the Portal UI) or AUTOMATIC, for releases uploaded to the Maven Central Portal.",
+				},
+				{
 					Name:        common.SigstoreSignEnv,
 					Description: "Set to false to disable keyless Sigstore signing of releases.",
 				},
@@ -226,13 +240,10 @@ func (a Action) Metadata() actionsdk.ActionMetadata {
 
 func (a Action) GetConfig(d *actionsdk.ModuleExecutionContextV1Response) (Config, error) {
 	cfg := Config{}
-
-	// parse config
 	if err := common.ParseAndValidateConfig(d.Config.Config, d.Env, &cfg); err != nil {
 		return cfg, err
 	}
 
-	// version
 	if cfg.MavenVersion == "" {
 		cfg.MavenVersion = gradlecommon.GetVersion(d.Env["NCI_COMMIT_REF_TYPE"], d.Env["NCI_COMMIT_REF_RELEASE"], d.Env["NCI_COMMIT_HASH_SHORT"])
 		if publishSnapshotAlias {
@@ -243,91 +254,70 @@ func (a Action) GetConfig(d *actionsdk.ModuleExecutionContextV1Response) (Config
 	return cfg, nil
 }
 
-func (a Action) Execute() (err error) {
-	// query action data
+// repository returns the repository for the version type, unset specific settings fall back to MAVEN_REPO_*.
+func (c Config) repository(snapshot bool) mavenrepo.Repository {
+	generic := mavenrepo.Repository{URL: c.MavenRepositoryUrl, Username: c.MavenRepositoryUsername, Password: c.MavenRepositoryPassword, HeaderName: c.MavenRepositoryHeaderName, HeaderValue: c.MavenRepositoryHeaderValue}
+	specific := mavenrepo.Repository{URL: c.MavenRepositoryReleaseUrl, Username: c.MavenRepositoryReleaseUsername, Password: c.MavenRepositoryReleasePassword, HeaderName: c.MavenRepositoryReleaseHeaderName, HeaderValue: c.MavenRepositoryReleaseHeaderValue}
+	if snapshot {
+		specific = mavenrepo.Repository{URL: c.MavenRepositorySnapshotUrl, Username: c.MavenRepositorySnapshotUsername, Password: c.MavenRepositorySnapshotPassword, HeaderName: c.MavenRepositorySnapshotHeaderName, HeaderValue: c.MavenRepositorySnapshotHeaderValue}
+	}
+	if specific.URL == "" {
+		return generic
+	}
+
+	return mavenrepo.Repository{
+		URL:         specific.URL,
+		Username:    util.FirstNonEmpty([]string{specific.Username, generic.Username}),
+		Password:    util.FirstNonEmpty([]string{specific.Password, generic.Password}),
+		HeaderName:  util.FirstNonEmpty([]string{specific.HeaderName, generic.HeaderName}),
+		HeaderValue: util.FirstNonEmpty([]string{specific.HeaderValue, generic.HeaderValue}),
+	}
+}
+
+func (a Action) Execute() error {
 	d, err := a.Sdk.ModuleExecutionContextV1()
 	if err != nil {
 		return err
 	}
-
-	// parse config
 	cfg, err := a.GetConfig(d)
 	if err != nil {
 		return err
 	}
 
-	// verify gradle wrapper
-	if cfg.WrapperVerification {
-		err = gradlecommon.VerifyGradleWrapper(d.Module.ModuleDir, d.Config)
-		if err != nil {
-			return err
-		}
-	}
-
-	gradleWrapper := actionsdk.JoinPath(d.Module.ModuleDir, "gradlew")
-	if !a.Sdk.FileExistsV1(gradleWrapper) {
-		return fmt.Errorf("gradle wrapper not found at %s", gradleWrapper)
-	}
-
-	gradleWrapperJar := actionsdk.JoinPath(d.Module.ModuleDir, "gradle", "wrapper", "gradle-wrapper.jar")
-	if !a.Sdk.FileExistsV1(gradleWrapperJar) {
-		return fmt.Errorf("gradle wrapper jar not found at %s", gradleWrapperJar)
-	}
-	gradleWrapperJar, err = gradlecommon.MirrorWrapper(a.Sdk, d.Config, gradleWrapperJar)
-	if err != nil {
-		return err
-	}
-
-	// TODO: run "gradle tasks --all" and check if the "publish" task is available?
-	// snapshots are not signed
-	publishEnv := make(map[string]string)
-	if !mavenrepo.IsSnapshot(cfg.MavenVersion) {
-		if cfg.GPGSignKeyId != "" {
-			publishEnv["ORG_GRADLE_PROJECT_signingKeyId"] = cfg.GPGSignKeyId
-		}
-		if cfg.GPGSignPrivateKey != "" {
-			publishEnv["ORG_GRADLE_PROJECT_signingKey"] = cfg.GPGSignPrivateKey
-		}
-		if cfg.GPGSignPassword != "" {
-			publishEnv["ORG_GRADLE_PROJECT_signingPassword"] = cfg.GPGSignPassword
-		}
-	}
-
-	// maven repository (project needs to support this)
-	// release/snapshot specific settings take precedence over the generic ones, unset values fall back to the generic ones
-	repoUrl, repoUsername, repoPassword := cfg.MavenRepositoryUrl, cfg.MavenRepositoryUsername, cfg.MavenRepositoryPassword
-	repoHeaderName, repoHeaderValue := cfg.MavenRepositoryHeaderName, cfg.MavenRepositoryHeaderValue
-	if strings.HasSuffix(cfg.MavenVersion, "-SNAPSHOT") && cfg.MavenRepositorySnapshotUrl != "" {
-		repoUrl = cfg.MavenRepositorySnapshotUrl
-		repoUsername = firstNonEmpty(cfg.MavenRepositorySnapshotUsername, repoUsername)
-		repoPassword = firstNonEmpty(cfg.MavenRepositorySnapshotPassword, repoPassword)
-		repoHeaderName = firstNonEmpty(cfg.MavenRepositorySnapshotHeaderName, repoHeaderName)
-		repoHeaderValue = firstNonEmpty(cfg.MavenRepositorySnapshotHeaderValue, repoHeaderValue)
-	} else if !strings.HasSuffix(cfg.MavenVersion, "-SNAPSHOT") && cfg.MavenRepositoryReleaseUrl != "" {
-		repoUrl = cfg.MavenRepositoryReleaseUrl
-		repoUsername = firstNonEmpty(cfg.MavenRepositoryReleaseUsername, repoUsername)
-		repoPassword = firstNonEmpty(cfg.MavenRepositoryReleasePassword, repoPassword)
-		repoHeaderName = firstNonEmpty(cfg.MavenRepositoryReleaseHeaderName, repoHeaderName)
-		repoHeaderValue = firstNonEmpty(cfg.MavenRepositoryReleaseHeaderValue, repoHeaderValue)
-	}
-
+	snapshot := mavenrepo.IsSnapshot(cfg.MavenVersion)
+	repo := cfg.repository(snapshot)
 	// github packages: job token, unless credentials are set (header auth replaces basic auth)
-	if repoHeaderName == "" {
-		repoUsername, repoPassword = common.GitHubPackagesCredentials(repoUrl, repoUsername, repoPassword, d.Env)
+	if repo.HeaderName == "" {
+		repo.Username, repo.Password = common.GitHubPackagesCredentials(repo.URL, repo.Username, repo.Password, d.Env)
 	}
-
-	// no repository configured for this artifact type (e.g. only a release repository is set but a snapshot is built), skip the publish
-	if repoUrl == "" {
+	if repo.URL == "" {
 		_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "no maven target repo configured, skipping publish"})
 		return nil
 	}
 
-	// publish the bundle of the build instead of building again, releases publish the signed bundle
+	// the central portal only takes release bundles
+	central := mavenrepo.IsCentralPortal(repo.URL)
+	if central && snapshot {
+		_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "warn", Message: "the maven central portal only accepts releases, use https://central.sonatype.com/repository/maven-snapshots/ for snapshots, skipping publish"})
+		return nil
+	}
+	if central && !slices.Contains([]string{"", mavenrepo.CentralPublishingUserManaged, mavenrepo.CentralPublishingAutomatic}, cfg.CentralPublishingType) {
+		return fmt.Errorf("invalid MAVEN_CENTRAL_PUBLISHING_TYPE %q, expected %s or %s", cfg.CentralPublishingType, mavenrepo.CentralPublishingUserManaged, mavenrepo.CentralPublishingAutomatic)
+	}
+
 	bundles, err := common.MavenBundles(a.Sdk, d.Module.Slug, common.ArtifactTypeMavenBundle)
 	if err != nil {
 		return err
 	}
-	if len(bundles) > 0 && !mavenrepo.IsSnapshot(cfg.MavenVersion) {
+	if len(bundles) == 0 {
+		if central {
+			return fmt.Errorf("no maven bundle found, the maven central portal needs the bundle of gradle-build")
+		}
+		return a.publishWithGradle(d, cfg, repo)
+	}
+
+	// releases publish the bundle signed by maven-bundle-sign
+	if !snapshot {
 		if bundles, err = common.MavenBundles(a.Sdk, d.Module.Slug, common.ArtifactTypeMavenReleaseBundle); err != nil {
 			return err
 		}
@@ -335,36 +325,65 @@ func (a Action) Execute() (err error) {
 			return fmt.Errorf("no signed maven bundle found, maven-bundle-sign must run before the publication of a release")
 		}
 	}
-	if len(bundles) > 0 {
-		return common.PublishMavenBundles(a.Sdk, bundles, common.MavenBundlePublishRequest{
-			Version: cfg.MavenVersion,
-			Repository: mavenrepo.Repository{
-				URL:         repoUrl,
-				Username:    repoUsername,
-				Password:    repoPassword,
-				HeaderName:  repoHeaderName,
-				HeaderValue: repoHeaderValue,
-			},
-			SnapshotAlias: cfg.SnapshotAlias,
-		})
-	}
+
+	return common.PublishMavenBundles(a.Sdk, bundles, common.MavenBundlePublishRequest{
+		Version:               cfg.MavenVersion,
+		Repository:            repo,
+		SnapshotAlias:         cfg.SnapshotAlias,
+		CentralPublishingType: cfg.CentralPublishingType,
+	})
+}
+
+// publishWithGradle runs gradle publish for projects without a bundle, the project reads the repository from MAVEN_REPO_*.
+func (a Action) publishWithGradle(d *actionsdk.ModuleExecutionContextV1Response, cfg Config, repo mavenrepo.Repository) error {
 	_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "no maven bundle found, publishing with the build tool"})
 	if cfg.SnapshotAlias != "" {
 		_ = a.Sdk.LogV1(actionsdk.LogV1Request{Level: "info", Message: "no maven bundle, not publishing the snapshot alias", Context: map[string]interface{}{"alias": cfg.SnapshotAlias}})
 	}
 
-	publishEnv["MAVEN_REPO_URL"] = repoUrl
-	publishEnv["MAVEN_REPO_USERNAME"] = repoUsername
-	publishEnv["MAVEN_REPO_PASSWORD"] = repoPassword
-	if repoHeaderName != "" {
-		publishEnv["MAVEN_REPO_HEADER_NAME"] = repoHeaderName
+	if cfg.WrapperVerification {
+		if err := gradlecommon.VerifyGradleWrapper(d.Module.ModuleDir, d.Config); err != nil {
+			return err
+		}
 	}
-	if repoHeaderValue != "" {
-		publishEnv["MAVEN_REPO_HEADER_VALUE"] = repoHeaderValue
+	gradleWrapper := actionsdk.JoinPath(d.Module.ModuleDir, "gradlew")
+	if !a.Sdk.FileExistsV1(gradleWrapper) {
+		return fmt.Errorf("gradle wrapper not found at %s", gradleWrapper)
+	}
+	gradleWrapperJar := actionsdk.JoinPath(d.Module.ModuleDir, "gradle", "wrapper", "gradle-wrapper.jar")
+	if !a.Sdk.FileExistsV1(gradleWrapperJar) {
+		return fmt.Errorf("gradle wrapper jar not found at %s", gradleWrapperJar)
+	}
+	gradleWrapperJar, err := gradlecommon.MirrorWrapper(a.Sdk, d.Config, gradleWrapperJar)
+	if err != nil {
+		return err
 	}
 
-	// args
-	publishArgs := []string{
+	env := map[string]string{
+		"MAVEN_REPO_URL":      repo.URL,
+		"MAVEN_REPO_USERNAME": repo.Username,
+		"MAVEN_REPO_PASSWORD": repo.Password,
+	}
+	if repo.HeaderName != "" {
+		env["MAVEN_REPO_HEADER_NAME"] = repo.HeaderName
+	}
+	if repo.HeaderValue != "" {
+		env["MAVEN_REPO_HEADER_VALUE"] = repo.HeaderValue
+	}
+	// snapshots don't get the signing key
+	if !mavenrepo.IsSnapshot(cfg.MavenVersion) {
+		if cfg.GPGSignKeyId != "" {
+			env["ORG_GRADLE_PROJECT_signingKeyId"] = cfg.GPGSignKeyId
+		}
+		if cfg.GPGSignPrivateKey != "" {
+			env["ORG_GRADLE_PROJECT_signingKey"] = cfg.GPGSignPrivateKey
+		}
+		if cfg.GPGSignPassword != "" {
+			env["ORG_GRADLE_PROJECT_signingPassword"] = cfg.GPGSignPassword
+		}
+	}
+
+	args := []string{
 		fmt.Sprintf(`-Pversion=%q`, cfg.MavenVersion),
 		`publish`,
 		`--no-daemon`,
@@ -383,24 +402,21 @@ func (a Action) Execute() (err error) {
 			if err = a.Sdk.FileWriteV1(initScript, []byte(sigstoreInitScript)); err != nil {
 				return fmt.Errorf("failed to write sigstore init script: %w", err)
 			}
-			publishArgs = append(publishArgs, fmt.Sprintf(`--init-script %q`, initScript))
-			for k, v := range sigstoreEnv {
-				publishEnv[k] = v
-			}
+			args = append(args, fmt.Sprintf(`--init-script %q`, initScript))
+			maps.Copy(env, sigstoreEnv)
 		}
 	}
 
-	// registry mirrors
 	mirrorArgs, err := gradlecommon.MirrorArgs(a.Sdk, d.Config)
 	if err != nil {
 		return err
 	}
-	publishArgs = append(publishArgs, mirrorArgs...)
+	args = append(args, mirrorArgs...)
 
 	cmdResult, err := a.Sdk.ExecuteCommandV1(actionsdk.ExecuteCommandV1Request{
-		Command: gradlecommon.GradleWrapperCommand(strings.Join(publishArgs, " "), gradleWrapperJar),
+		Command: gradlecommon.GradleWrapperCommand(strings.Join(args, " "), gradleWrapperJar),
 		WorkDir: d.Module.ModuleDir,
-		Env:     publishEnv,
+		Env:     env,
 	})
 	if err != nil {
 		return err
@@ -409,14 +425,4 @@ func (a Action) Execute() (err error) {
 	}
 
 	return nil
-}
-
-func firstNonEmpty(values ...string) string {
-	for _, v := range values {
-		if v != "" {
-			return v
-		}
-	}
-
-	return ""
 }
