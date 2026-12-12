@@ -28,7 +28,7 @@ export default defineConfig({
   globalStyles: fileURLToPath(new URL('./theme/styles.css', import.meta.url)),
   route: {
     // llms output in doc_build contains .md files
-    exclude: ['doc_build/**', 'README.md'],
+    exclude: ['doc_build/**', 'README.md', 'rspress.config.ts', 'theme/**'],
   },
   themeConfig: {
     socialLinks: [
