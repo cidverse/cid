@@ -68,8 +68,8 @@ var githubWorkflowDependencyList = []dependency.Dependency{
 		// renovate: datasource=github-tags depName=step-security/harden-runner
 		Id:      "step-security/harden-runner",
 		Type:    "github-action",
-		Version: "v2.24.0",
-		Hash:    "a0aec960f8e7f7f2a0335a089fb53d28a4bedeab",
+		Version: "v2.24.1",
+		Hash:    "2729a7c62761011636927c1fdd6ae297c79cf96c",
 	},
 	// see https://github.com/actions/runner-images
 	{
